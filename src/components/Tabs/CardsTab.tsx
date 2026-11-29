@@ -23,7 +23,7 @@ export const CardsTab: React.FC = () => {
       {/* Title */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-white">9jacash Cards</h2>
+          <h2 className="text-xl font-bold text-white">Nex-PlayNG Cards</h2>
           <p className="text-xs text-stone-400">Virtual Mastercard &amp; Physical Cards</p>
         </div>
         <button
@@ -42,7 +42,7 @@ export const CardsTab: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-base font-extrabold tracking-tight text-white flex items-center">
-              9ja<span className="text-amber-400">cash</span>
+              Nex-PlayNG
             </span>
             <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold border border-amber-400/30">
               VIRTUAL

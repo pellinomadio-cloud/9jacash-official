@@ -36,7 +36,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccep
                 Terms &amp; Services
               </h3>
               <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-                9jacash Digital Financial Services Agreement
+                Nex-PlayNG Digital Financial Services Agreement
               </p>
             </div>
           </div>
@@ -63,7 +63,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccep
               1. Account Security &amp; 4-Digit PIN
             </h4>
             <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-              You are responsible for keeping your 4-digit PIN confidential. 9jacash will never call, message, or email you to request your security PIN.
+              You are responsible for keeping your 4-digit PIN confidential. Nex-PlayNG will never call, message, or email you to request your security PIN.
             </p>
           </div>
 
@@ -76,7 +76,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccep
               2. Transactions &amp; Funds
             </h4>
             <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-              All transfers, deposits, and airtime transactions processed via 9jacash are governed by standard regulatory banking and consumer protection standards.
+              All transfers, deposits, and airtime transactions processed via Nex-PlayNG are governed by standard regulatory banking and consumer protection standards.
             </p>
           </div>
 
@@ -102,7 +102,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({ isOpen, onClose, onAccep
               4. Cashback &amp; Special Promotions
             </h4>
             <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-              Cashback rewards earned on eligible airtime and data purchases are credited directly to your main 9jacash balance.
+              Cashback rewards earned on eligible airtime and data purchases are credited directly to your main Nex-PlayNG balance.
             </p>
           </div>
         </div>

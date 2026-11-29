@@ -371,7 +371,7 @@ export const LuckySpinWheel: React.FC = () => {
               <span className="text-amber-500 font-mono tracking-tight">₦500,000</span>
             </h2>
             <p className={`text-xs ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-              Real-time cash prizes instantly credited to your 9jacash balance.
+              Real-time cash prizes instantly credited to your Nex-PlayNG balance.
             </p>
           </div>
 
@@ -630,7 +630,7 @@ export const LuckySpinWheel: React.FC = () => {
                 <div className="w-full h-full rounded-full bg-[#16171e] border border-amber-400/60 flex flex-col items-center justify-center text-center shadow-inner">
                   <Sparkles className="w-4 h-4 text-amber-400 animate-spin" />
                   <span className="text-[9px] font-black text-amber-300 tracking-tighter uppercase leading-tight mt-0.5">
-                    9JACASH
+                    Nex-PlayNG
                   </span>
                   <span className="text-[7px] font-extrabold text-stone-400 tracking-widest uppercase">
                     SPIN
@@ -741,7 +741,7 @@ export const LuckySpinWheel: React.FC = () => {
               </div>
               <p className={`text-[11px] font-semibold flex items-center justify-center gap-1 mt-1 ${isLight ? 'text-emerald-700' : 'text-emerald-300'}`}>
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>Credited to your 9jacash account</span>
+                <span>Credited to your Nex-PlayNG account</span>
               </p>
             </div>
 

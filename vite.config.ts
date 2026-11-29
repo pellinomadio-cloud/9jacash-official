@@ -148,8 +148,8 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: '9jacash - Digital Banking & Instant Rewards',
-          short_name: '9jacash',
+          name: 'Nex-play NG - Digital Banking & Instant Rewards',
+          short_name: 'Nex-play NG',
           description: 'Secure digital banking, instant transfers, and quick cash code activation.',
           theme_color: '#090d16',
           background_color: '#090d16',

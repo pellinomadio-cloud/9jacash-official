@@ -191,7 +191,7 @@ export interface AppNotification {
   isBroadcast?: boolean; // Flag to identify genuine admin broadcast announcements
   isDevicePush?: boolean; // When true, triggers native OS device notification on Android / iPhone
   targetPlatform?: 'all' | 'android' | 'ios'; // Target mobile platform
-  senderLabel?: string; // e.g. "Message from 9jacash company"
+  senderLabel?: string; // e.g. "Message from Nex-PlayNG company"
   actionUrl?: string; // Deep link URL
   screenshotUrl?: string; // Screenshot image URL uploaded by admin for user
   screenshotName?: string;

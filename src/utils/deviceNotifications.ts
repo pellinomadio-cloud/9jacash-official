@@ -1,5 +1,5 @@
-// Native Device & Installed App Notification Utility for 9jacash
-// Delivers normal device notifications directly for the installed 9jacash app (Android, iOS, Desktop)
+// Native Device & Installed App Notification Utility for Nex-PlayNG
+// Delivers normal device notifications directly for the installed Nex-PlayNG app (Android, iOS, Desktop)
 // via the app's Service Worker registration — never requiring a browser tab once installed.
 import { DeviceSubscriber } from '../types/index.ts';
 import { registerDeviceSubscriberInFirestore } from '../services/firebase.ts';
@@ -355,7 +355,7 @@ export function getDeviceNotificationPermission(): NotificationPermissionState {
 }
 
 /**
- * Register or retrieve the active Service Worker that owns installed 9jacash app notifications.
+ * Register or retrieve the active Service Worker that owns installed Nex-PlayNG app notifications.
  * Waits briefly if the worker is still activating, with a hard 2.5s cap so it can NEVER hang.
  */
 export async function getNotificationServiceWorker(): Promise<ServiceWorkerRegistration | null> {
@@ -409,7 +409,7 @@ export async function getNotificationServiceWorker(): Promise<ServiceWorkerRegis
 }
 
 /**
- * Request normal device notification permission directly for the 9jacash app.
+ * Request normal device notification permission directly for the Nex-PlayNG app.
  * Must be invoked directly from a user tap/click gesture so Android/iOS displays the native OS permission prompt.
  */
 export async function requestDeviceNotificationPermission(): Promise<NotificationPermissionState> {
@@ -464,17 +464,17 @@ export async function requestDeviceNotificationPermission(): Promise<Notificatio
  */
 function getDeviceAppSettingsHint(platform: 'android' | 'ios' | 'desktop'): string {
   if (platform === 'android') {
-    return 'Device notifications for 9jacash are currently switched off on your phone. Open Phone Settings → Apps → 9jacash → Notifications → Turn ON.';
+    return 'Device notifications for Nex-PlayNG are currently switched off on your phone. Open Phone Settings → Apps → Nex-PlayNG → Notifications → Turn ON.';
   }
   if (platform === 'ios') {
-    return 'Device notifications for 9jacash are currently switched off on your iPhone. Open Settings → Notifications → 9jacash → Allow Notifications.';
+    return 'Device notifications for Nex-PlayNG are currently switched off on your iPhone. Open Settings → Notifications → Nex-PlayNG → Allow Notifications.';
   }
-  return 'Device notifications for 9jacash are currently turned off in your device settings. Open System Settings → Notifications → 9jacash → Allow.';
+  return 'Device notifications for Nex-PlayNG are currently turned off in your device settings. Open System Settings → Notifications → Nex-PlayNG → Allow.';
 }
 
 /**
  * Unified user-triggered activation flow for all "Turn On Notification" buttons.
- * Requests normal OS device notification permission directly for the 9jacash app (no browser needed).
+ * Requests normal OS device notification permission directly for the Nex-PlayNG app (no browser needed).
  */
 export async function enableNotificationsFromUserGesture(user?: {
   name?: string;
@@ -491,14 +491,14 @@ export async function enableNotificationsFromUserGesture(user?: {
     setInAppNotificationsEnabled(true);
     playNotificationChime();
     emitForegroundAppAlertBanner(
-      '9jacash • App Alerts Active',
-      `Alerts are ON for ${firstName}. Install the 9jacash app to your Home Screen for lock-screen notifications.`
+      'Nex-PlayNG • App Alerts Active',
+      `Alerts are ON for ${firstName}. Install the Nex-PlayNG app to your Home Screen for lock-screen notifications.`
     );
     return {
       outcome: 'ios_needs_pwa',
       permission: 'unsupported',
       inAppEnabled: true,
-      message: 'App alerts are ON! To receive iPhone lock-screen notifications directly from the 9jacash app, tap Share → "Add to Home Screen".',
+      message: 'App alerts are ON! To receive iPhone lock-screen notifications directly from the Nex-PlayNG app, tap Share → "Add to Home Screen".',
     };
   }
 
@@ -508,18 +508,18 @@ export async function enableNotificationsFromUserGesture(user?: {
     setInAppNotificationsEnabled(true);
     playNotificationChime();
     sendViaNativeAppWrapper(
-      '9jacash • App Notifications On',
-      `Great job, ${firstName}! Device notifications are now turned on for the 9jacash app.`
+      'Nex-PlayNG • App Notifications On',
+      `Great job, ${firstName}! Device notifications are now turned on for the Nex-PlayNG app.`
     );
     emitForegroundAppAlertBanner(
-      '9jacash • App Notifications On',
-      `Great job, ${firstName}! You will receive instant 9jacash app alerts for withdrawals, deposits, and rewards.`
+      'Nex-PlayNG • App Notifications On',
+      `Great job, ${firstName}! You will receive instant Nex-PlayNG app alerts for withdrawals, deposits, and rewards.`
     );
     return {
       outcome: 'granted',
       permission: 'granted',
       inAppEnabled: true,
-      message: '9jacash app notifications are now turned on for your device.',
+      message: 'Nex-PlayNG app notifications are now turned on for your device.',
     };
   }
 
@@ -532,9 +532,9 @@ export async function enableNotificationsFromUserGesture(user?: {
     // Sync subscriber metadata in background (never block UI)
     syncDeviceSubscriber(user?.id, user?.name).catch(() => {});
 
-    // Deliver a real native device notification directly from the 9jacash app via Service Worker
-    await sendDeviceNotification('9jacash • App Notifications On', {
-      body: `Great job, ${firstName}! Normal device notifications are now active for your 9jacash app.`,
+    // Deliver a real native device notification directly from the Nex-PlayNG app via Service Worker
+    await sendDeviceNotification('Nex-PlayNG • App Notifications On', {
+      body: `Great job, ${firstName}! Normal device notifications are now active for your Nex-PlayNG app.`,
       tag: `9jacash-enabled-${Date.now()}`,
       renotify: true,
       showForegroundBanner: true,
@@ -546,7 +546,7 @@ export async function enableNotificationsFromUserGesture(user?: {
       permission: 'granted',
       inAppEnabled: true,
       message: installedApp
-        ? '9jacash app notifications are turned ON! Alerts will appear directly in your phone notification bar.'
+        ? 'Nex-PlayNG app notifications are turned ON! Alerts will appear directly in your phone notification bar.'
         : 'Device notifications are turned ON! Alerts will appear directly in your device notification bar.',
     };
   }
@@ -571,7 +571,7 @@ export async function enableNotificationsFromUserGesture(user?: {
       outcome: 'ios_needs_pwa',
       permission: 'default',
       inAppEnabled: true,
-      message: 'App alerts are ON! Add 9jacash to your iPhone Home Screen to turn on lock-screen app notifications.',
+      message: 'App alerts are ON! Add Nex-PlayNG to your iPhone Home Screen to turn on lock-screen app notifications.',
     };
   }
 
@@ -579,12 +579,12 @@ export async function enableNotificationsFromUserGesture(user?: {
     outcome: 'dismissed',
     permission: 'default',
     inAppEnabled: true,
-    message: 'Tap "Turn On Notification" again and select "Allow" on the device popup to turn on 9jacash app notifications.',
+    message: 'Tap "Turn On Notification" again and select "Allow" on the device popup to turn on Nex-PlayNG app notifications.',
   };
 }
 
 /**
- * Send a native device notification attributed directly to the 9jacash app.
+ * Send a native device notification attributed directly to the Nex-PlayNG app.
  * Uses ServiceWorkerRegistration.showNotification() so installed apps show native OS app notifications
  * (status bar, lock screen, and notification tray) without needing any browser tab.
  */
@@ -646,7 +646,7 @@ export async function sendDeviceNotification(
   setAppNotificationBadge(1);
 
   // 1. Primary path for installed apps (Android WebAPK, iOS Home Screen App, Desktop PWA):
-  // ServiceWorkerRegistration.showNotification() delivers native OS app notifications directly from 9jacash!
+  // ServiceWorkerRegistration.showNotification() delivers native OS app notifications directly from Nex-PlayNG!
   try {
     const swReg = await getNotificationServiceWorker();
     if (swReg && typeof swReg.showNotification === 'function') {
@@ -746,15 +746,15 @@ export async function triggerDashboardVisitDeviceNotification(
 
   const alertTemplates = [
     {
-      title: '9jacash • Account Alert',
+      title: 'Nex-PlayNG • Account Alert',
       body: `Welcome back, ${firstName}! Available Balance: ${formattedBalance}. Instant transfer & cashout ready.`,
     },
     {
-      title: '9jacash Alert',
+      title: 'Nex-PlayNG Alert',
       body: `Account active: ${formattedBalance} in your wallet. Daily rewards and quick tasks updated.`,
     },
     {
-      title: '9jacash • Instant Notice',
+      title: 'Nex-PlayNG • Instant Notice',
       body: `Session active for ${firstName}. Balance: ${formattedBalance}. Tap to manage your account.`,
     },
   ];
@@ -789,7 +789,7 @@ export async function sendWithdrawalDeviceNotification(
   const destination = bank && accountNumber ? ` to ${bank} (${accountNumber})` : '';
   const bodyText = `You withdrew ${formattedAmount}${destination}. Your withdrawal transaction is recorded.`;
 
-  return await sendDeviceNotification('9jacash • Withdrawal Alert', {
+  return await sendDeviceNotification('Nex-PlayNG • Withdrawal Alert', {
     body: bodyText,
     tag: `9jacash-withdrawal-${now}`,
     renotify: true,
@@ -817,7 +817,7 @@ export async function sendCodePurchasedDeviceNotification(
     ? `Quick Code is successfully purchased. Code: ${code}. Valid for authorization.`
     : `Quick Code is successfully purchased. Your withdrawal code is ready.`;
 
-  return await sendDeviceNotification('9jacash • Quick Code', {
+  return await sendDeviceNotification('Nex-PlayNG • Quick Code', {
     body: bodyText,
     tag: `9jacash-code-${now}`,
     renotify: true,

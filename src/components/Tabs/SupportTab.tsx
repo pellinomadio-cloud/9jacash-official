@@ -120,7 +120,7 @@ export const SupportTab: React.FC<SupportTabProps> = () => {
     setErrorMsg('');
 
     if (!user?.id) {
-      setErrorMsg('Please sign in to message 9jacash Support.');
+      setErrorMsg('Please sign in to message Nex-PlayNG Support.');
       return;
     }
 
@@ -147,7 +147,7 @@ export const SupportTab: React.FC<SupportTabProps> = () => {
     const optimisticThread: SupportChatThread = {
       id: user.id,
       userId: user.id,
-      userName: user.name || previousThread?.userName || '9jacash User',
+      userName: user.name || previousThread?.userName || 'Nex-PlayNG User',
       userEmail: user.email || previousThread?.userEmail || '',
       userProfilePicture: user.profilePicture || previousThread?.userProfilePicture || '',
       messages: [...messages, optimisticMsg].slice(-80),
@@ -235,7 +235,7 @@ export const SupportTab: React.FC<SupportTabProps> = () => {
                     isLight ? 'text-stone-900' : 'text-white'
                   }`}
                 >
-                  9jacash Support
+                  Nex-PlayNG Support
                 </h2>
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
               </div>
@@ -274,14 +274,14 @@ export const SupportTab: React.FC<SupportTabProps> = () => {
                   isLight ? 'text-stone-900' : 'text-white'
                 }`}
               >
-                Chat with 9jacash Support
+                Chat with Nex-PlayNG Support
               </p>
               <p
                 className={`text-xs mt-1 max-w-[260px] leading-relaxed ${
                   isLight ? 'text-stone-500' : 'text-stone-400'
                 }`}
               >
-                Send a message below and our 9jacash Support team will reply directly here.
+                Send a message below and our Nex-PlayNG Support team will reply directly here.
               </p>
             </div>
           ) : (
@@ -300,7 +300,7 @@ export const SupportTab: React.FC<SupportTabProps> = () => {
                         isLight ? 'text-emerald-700' : 'text-emerald-400'
                       }`}
                     >
-                      9jacash Support
+                      Nex-PlayNG Support
                     </span>
                   )}
                   <div
@@ -342,7 +342,7 @@ export const SupportTab: React.FC<SupportTabProps> = () => {
           >
             <Clock className="w-3.5 h-3.5 flex-shrink-0" />
             <span>
-              Message sent. You can send another message once 9jacash Support replies.
+              Message sent. You can send another message once Nex-PlayNG Support replies.
             </span>
           </div>
         )}
@@ -377,7 +377,7 @@ export const SupportTab: React.FC<SupportTabProps> = () => {
             placeholder={
               isWaitingForSupportReply
                 ? 'Waiting for support reply...'
-                : 'Type a message to 9jacash Support...'
+                : 'Type a message to Nex-PlayNG Support...'
             }
             className={`flex-1 rounded-xl px-3.5 py-2.5 text-xs outline-none border transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
               isLight

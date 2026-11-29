@@ -156,10 +156,10 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin }) => {
               ? 'border-amber-400 shadow-amber-500/15'
               : 'border-amber-500/50 shadow-amber-500/20'
           }`}>
-            <BrandIcon alt="9jacash" className="w-full h-full object-cover" />
+            <BrandIcon alt="Nex-PlayNG" className="w-full h-full object-cover" />
           </div>
           <h1 className={`text-2xl font-extrabold tracking-tight flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            9ja<span className="text-amber-500">cash</span>
+            Nex-PlayNG
           </h1>
           <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>Your goals. Our priority.</p>
         </div>
@@ -432,7 +432,7 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin }) => {
                 >
                   Terms and Services
                 </button>{' '}
-                and Privacy Policy of 9jacash.
+                and Privacy Policy of Nex-PlayNG.
               </span>
             </label>
           </div>
@@ -460,7 +460,7 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin }) => {
         {/* Switch to Login */}
         <div className={`mt-5 pt-4 border-t text-center ${isLight ? 'border-slate-200' : 'border-stone-800/80'}`}>
           <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-            Already have a 9jacash account?{' '}
+            Already have a Nex-PlayNG account?{' '}
             <button
               type="button"
               onClick={onSwitchToLogin}

@@ -257,7 +257,7 @@ export const KycNoticeModal: React.FC<KycNoticeModalProps> = ({
 
         {/* Small Footnote */}
         <p className={`text-[10px] text-center ${isLight ? 'text-slate-500' : 'text-stone-500'}`}>
-          Official 9jacash Security Compliance • 24/7 Verification
+          Official Nex-PlayNG Security Compliance • 24/7 Verification
         </p>
       </div>
     </div>

@@ -418,7 +418,7 @@ const DashboardContent: React.FC = () => {
 
   // 3-Second Loading State (only for Quick Code, plan select, withdraw, or resuming after minimizing)
   const [isPageLoading, setIsPageLoading] = useState<boolean>(false);
-  const [loadingTargetTitle, setLoadingTargetTitle] = useState<string>('9jacash');
+  const [loadingTargetTitle, setLoadingTargetTitle] = useState<string>('Nex-PlayNG');
   const loadingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const clearPendingPageTransition = () => {
@@ -1092,7 +1092,7 @@ const MainApp: React.FC = () => {
         }`}
       >
         <div className="w-12 h-12 rounded-2xl border-2 border-amber-500/30 border-t-amber-400 animate-spin mb-4" />
-        <p className="text-sm font-bold tracking-wide">Connecting to 9jacash...</p>
+        <p className="text-sm font-bold tracking-wide">Connecting to Nex-PlayNG...</p>
         <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
           Verifying internet connection
         </p>
@@ -1128,7 +1128,7 @@ const MainApp: React.FC = () => {
 
 export default function App() {
   return (
-    <AppErrorBoundary fallbackTitle="Something went wrong loading 9jacash">
+    <AppErrorBoundary fallbackTitle="Something went wrong loading Nex-PlayNG">
       <ThemeProvider>
         <AuthProvider>
           <MainApp />

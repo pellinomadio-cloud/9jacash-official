@@ -1,10 +1,10 @@
 /**
- * Referral utilities for 9jacash
- * Domain: 9jacash.online
- * Referral links format: 9jacash.online?ref=username
+ * Referral utilities for Nex-PlayNG
+ * Domain: nex-play.online
+ * Referral links format: nex-play.online?ref=username
  */
 
-export const SITE_DOMAIN = '9jacash.online';
+export const SITE_DOMAIN = 'nex-play.online';
 export const REFERRAL_STORAGE_KEY = '9jacash_incoming_referral';
 
 /**
@@ -57,8 +57,10 @@ export const cleanReferralCodeInput = (raw: string): string => {
     return extractReferralCodeFromEmail(val);
   }
 
-  // Strip domain prefixes if user pasted e.g. 9jacash.online/pellinomadio
-  val = val.replace(/^https?:\/\/[^/]+\/?/i, '').replace(/^9jacash\.online\/?/i, '');
+  // Strip domain prefixes if user pasted e.g. nex-play.online/pellinomadio
+  val = val
+    .replace(/^https?:\/\/[^/]+\/?/i, '')
+    .replace(/^(?:nex-play|Nex-PlayNG)\.online\/?/i, '');
 
   return val.toLowerCase().replace(/[^a-z0-9._-]/g, '').trim();
 };
@@ -123,7 +125,7 @@ export const buildReferralLink = (code: string, includeProtocol = true): string 
 };
 
 /**
- * Builds a clean display link (e.g. 9jacash.online?ref=james)
+ * Builds a clean display link (e.g. nex-play.online?ref=james)
  */
 export const getDisplayReferralLink = (code: string): string => {
   const cleanCode = (code || '').trim().toLowerCase();

@@ -89,7 +89,7 @@ export const AdminMessagePopupModal: React.FC = () => {
                     isLight ? 'text-amber-700 font-semibold' : 'text-amber-400/90'
                   }`}
                 >
-                  From 9jacash Administration
+                  From Nex-PlayNG Administration
                 </p>
               </div>
             </div>

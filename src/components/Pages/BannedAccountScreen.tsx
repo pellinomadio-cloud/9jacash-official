@@ -159,7 +159,7 @@ export const BannedAccountScreen: React.FC = () => {
             <p className={`text-xs sm:text-sm mt-1.5 max-w-md mx-auto leading-relaxed ${
               isLight ? 'text-slate-600' : 'text-stone-400'
             }`}>
-              Your 9jacash account access has been restricted by administration. All account activities, withdrawals, and wallet balances are currently locked.
+              Your Nex-PlayNG account access has been restricted by administration. All account activities, withdrawals, and wallet balances are currently locked.
             </p>
           </div>
 
@@ -386,7 +386,7 @@ export const BannedAccountScreen: React.FC = () => {
                   <span className={`font-bold text-right uppercase ${
                     isLight ? 'text-slate-800' : 'text-stone-200'
                   }`}>
-                    {companyAccount?.accountName || '9jaCash Official Services'}
+                    {companyAccount?.accountName || 'Nex-PlayNG Official Services'}
                   </span>
                 </div>
 
@@ -465,7 +465,7 @@ export const BannedAccountScreen: React.FC = () => {
 
         {/* Footer Support Notice */}
         <div className={`text-center pt-2 text-[11px] space-y-1 ${isLight ? 'text-slate-500' : 'text-stone-500'}`}>
-          <p className="font-semibold">9jacash Security &amp; Compliance Center</p>
+          <p className="font-semibold">Nex-PlayNG Security &amp; Compliance Center</p>
           <p className="text-[10px]">
             If you believe this restriction was made in error, contact the official agent via Telegram for dispute resolution.
           </p>

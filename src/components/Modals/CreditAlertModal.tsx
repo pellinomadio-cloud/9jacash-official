@@ -156,7 +156,7 @@ export const CreditAlertModal: React.FC = () => {
           }`}
         >
           <ShieldCheck className={`w-3 h-3 ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`} />
-          <span>Automated 9jacash Core Banking Credit</span>
+          <span>Automated Nex-PlayNG Core Banking Credit</span>
         </p>
       </div>
     </div>

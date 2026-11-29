@@ -20,8 +20,8 @@ export const FloatingSupportToggle: React.FC<FloatingSupportToggleProps> = ({
         onClick={onOpenSupport}
         aria-label={
           unreadCount > 0
-            ? `Open 9jacash Support chat (${unreadCount} new message)`
-            : 'Open 9jacash Support chat'
+            ? `Open Nex-PlayNG Support chat (${unreadCount} new message)`
+            : 'Open Nex-PlayNG Support chat'
         }
         className="pointer-events-auto group relative flex items-center gap-1.5 pl-3 pr-2.5 py-2.5 rounded-l-2xl bg-gradient-to-br from-blue-500 via-blue-600 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white shadow-[0_8px_24px_rgba(37,99,235,0.45)] border border-r-0 border-blue-300/40 active:scale-95 transition-all duration-200 cursor-pointer"
       >

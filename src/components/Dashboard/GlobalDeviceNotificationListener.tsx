@@ -25,7 +25,7 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
   const [activeBanner, setActiveBanner] = useState<ForegroundAppAlertPayload | null>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // 0. Render native-style foreground 9jacash app notification drop-down banner whenever an alert arrives
+  // 0. Render native-style foreground Nex-PlayNG app notification drop-down banner whenever an alert arrives
   useEffect(() => {
     const handleBanner = (event: Event) => {
       const customEvent = event as CustomEvent<ForegroundAppAlertPayload>;
@@ -69,7 +69,7 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
     };
   }, [user]);
 
-  // 2. Real-time device notification listener for the installed 9jacash app
+  // 2. Real-time device notification listener for the installed Nex-PlayNG app
   // Dispatches native OS app notifications (status bar / lock screen) via Service Worker
   useEffect(() => {
     if (isListeningRef.current) return;
@@ -108,7 +108,7 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
 
         localStorage.setItem(storageKey, 'true');
 
-        sendDeviceNotification(broadcast.title || '9jacash', {
+        sendDeviceNotification(broadcast.title || 'Nex-PlayNG', {
           body: broadcast.body,
           tag: broadcast.tag || `9jacash-company-${broadcast.id}`,
           renotify: true,
@@ -149,7 +149,7 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
 
         localStorage.setItem(storageKey, 'true');
 
-        sendDeviceNotification(notif.senderLabel || notif.title || '9jacash', {
+        sendDeviceNotification(notif.senderLabel || notif.title || 'Nex-PlayNG', {
           body: notif.desc,
           tag: `9jacash-company-notif-${notif.id}`,
           renotify: true,
@@ -191,7 +191,7 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
             isLight ? 'border-amber-400' : 'border-amber-400/40'
           }`}
         >
-          <BrandIcon alt="9jacash" className="w-full h-full object-cover" />
+          <BrandIcon alt="Nex-PlayNG" className="w-full h-full object-cover" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">

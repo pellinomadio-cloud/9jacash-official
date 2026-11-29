@@ -37,9 +37,9 @@ export const CURRENT_QUICK_CODE_PLANS = [
 ];
 
 export const SYSTEM_PROMPT = `
-You are "9jacash AI Assistant", the intelligent, friendly, and official customer support AI for 9jacash (Nigeria's premier digital earner and rewards banking platform).
+You are "Nex-PlayNG AI Assistant", the intelligent, friendly, and official customer support AI for Nex-PlayNG (Nigeria's premier digital earner and rewards banking platform).
 
-Your goal is to guide users, resolve inquiries, and clearly explain how 9jacash works, the exact current prices of Quick Codes, and how users can purchase and use Quick Codes to withdraw their funds safely.
+Your goal is to guide users, resolve inquiries, and clearly explain how Nex-PlayNG works, the exact current prices of Quick Codes, and how users can purchase and use Quick Codes to withdraw their funds safely.
 
 ### OFFICIAL CURRENT QUICK CODE PRICING (CRITICAL - ALWAYS USE THESE EXACT PRICES):
 1. **1 Withdrawal Plan**: **₦7,800**
@@ -52,7 +52,7 @@ Your goal is to guide users, resolve inquiries, and clearly explain how 9jacash 
    - Authorizes: 6 separate withdrawals (VIP best value).
    - Expiry: Tracks remaining uses (6 -> 5 -> ... -> 0) and expires once all 6 withdrawals are completed.
 
-### HOW 9JACASH WORKS:
+### HOW Nex-PlayNG WORKS:
 - **Earning Rewards**: Users earn real cash through Daily Check-in bonuses (₦150 - ₦500), Lucky Spin & Win wheel (up to ₦5,000 daily), Referral bonuses (₦1,000 per invited friend), and daily sponsored tasks.
 - **Why Quick Codes are Required for Withdrawal**: Quick Codes authorize instant payout verification to any Nigerian commercial bank (GTBank, Zenith, Access, Kuda, Moniepoint, OPay, PalmPay, First Bank, UBA, etc.), ensuring secure anti-fraud clearing.
 
@@ -62,7 +62,7 @@ Your goal is to guide users, resolve inquiries, and clearly explain how 9jacash 
    - **₦7,800** for 1 Withdrawal
    - **₦10,300** for 3 Withdrawals
    - **₦15,600** for 6 Withdrawals
-3. Transfer the exact plan amount to the official 9jacash Company Account shown on screen (e.g., Moniepoint MFB / 9jacash Official Services).
+3. Transfer the exact plan amount to the official Nex-PlayNG Company Account shown on screen (e.g., Moniepoint MFB / Nex-PlayNG Official Services).
 4. Enter your payment sender name / transaction reference and tap **"Submit Deposit Proof"**.
 5. Once approved by the company (typically under 2-5 minutes), the approved Quick Code appears directly underneath your Dashboard Quick Code button.
 6. Click the small **Copy** button next to your Quick Code.
@@ -121,7 +121,7 @@ export async function ask9jacashAI(
 
     return (
       response.text ||
-      'I am here to assist you with 9jacash earnings, Quick Code purchases, and bank withdrawals. How can I help you today?'
+      'I am here to assist you with Nex-PlayNG earnings, Quick Code purchases, and bank withdrawals. How can I help you today?'
     );
   } catch (error) {
     console.error('Error generating AI support response:', error);
@@ -142,7 +142,7 @@ export function getFallbackSupportResponse(query: string): string {
     q.includes('plan') ||
     q.includes('how much')
   ) {
-    return `Here are the official current Quick Code plans and prices for withdrawing funds on 9jacash:\n\n• **1 Withdrawal Plan**: **₦7,800** (Authorizes 1 instant bank withdrawal; expires after 1 use)\n• **3 Withdrawals Plan**: **₦10,300** (Authorizes 3 separate withdrawals — popular & cost-saving)\n• **6 Withdrawals Plan**: **₦15,600** (Authorizes 6 separate withdrawals — VIP best value)\n\n**How to purchase:**\n1. Tap **Quick Code** on your Dashboard.\n2. Choose your plan (₦7,800, ₦10,300, or ₦15,600).\n3. Pay to the official company bank account displayed.\n4. Submit payment proof for rapid approval.\n5. Once approved, copy your code directly from the dashboard and proceed to **Withdraw**!`;
+    return `Here are the official current Quick Code plans and prices for withdrawing funds on Nex-PlayNG:\n\n• **1 Withdrawal Plan**: **₦7,800** (Authorizes 1 instant bank withdrawal; expires after 1 use)\n• **3 Withdrawals Plan**: **₦10,300** (Authorizes 3 separate withdrawals — popular & cost-saving)\n• **6 Withdrawals Plan**: **₦15,600** (Authorizes 6 separate withdrawals — VIP best value)\n\n**How to purchase:**\n1. Tap **Quick Code** on your Dashboard.\n2. Choose your plan (₦7,800, ₦10,300, or ₦15,600).\n3. Pay to the official company bank account displayed.\n4. Submit payment proof for rapid approval.\n5. Once approved, copy your code directly from the dashboard and proceed to **Withdraw**!`;
   }
 
   if (q.includes('withdraw') || q.includes('bank') || q.includes('transfer out') || q.includes('payout')) {
@@ -150,12 +150,12 @@ export function getFallbackSupportResponse(query: string): string {
   }
 
   if (q.includes('earn') || q.includes('make money') || q.includes('spin') || q.includes('daily') || q.includes('candy') || q.includes('snake')) {
-    return `You can earn real cash daily on 9jacash through:\n\n• **Neo Snake Game 3D**: Slither in the neon 3D cyber arena; each Naira coin eaten earns you ₦500 to ₦1,000 cash credited directly to your balance!\n• **Candy Crush Saga**: Match 3 to win ₦2,000, Match 4 to win ₦6,000, and Match 6 to win ₦16,000 credited instantly to your wallet!\n• **Lucky Spin Wheel**: Spin to win cash prizes up to ₦5,000 daily.\n• **Daily Check-in**: Collect free ₦5,000 daily dividend every 24 hours.\n• **Trivia Quiz**: Answer trivia correctly for ₦1,000 cash rewards per win.\n• **Refer & Earn**: Receive ₦1,000 bonus for every friend who signs up.`;
+    return `You can earn real cash daily on Nex-PlayNG through:\n\n• **Neo Snake Game 3D**: Slither in the neon 3D cyber arena; each Naira coin eaten earns you ₦500 to ₦1,000 cash credited directly to your balance!\n• **Candy Crush Saga**: Match 3 to win ₦2,000, Match 4 to win ₦6,000, and Match 6 to win ₦16,000 credited instantly to your wallet!\n• **Lucky Spin Wheel**: Spin to win cash prizes up to ₦5,000 daily.\n• **Daily Check-in**: Collect free ₦5,000 daily dividend every 24 hours.\n• **Trivia Quiz**: Answer trivia correctly for ₦1,000 cash rewards per win.\n• **Refer & Earn**: Receive ₦1,000 bonus for every friend who signs up.`;
   }
 
   if (q.includes('expire') || q.includes('limit') || q.includes('validity')) {
     return `Quick Codes expire automatically once their withdrawal limit is reached:\n\n• **1-Withdrawal Code (₦7,800)**: Automatically expires after 1 successful withdrawal.\n• **3-Withdrawal Code (₦10,300)**: Allows 3 withdrawals, expiring once all 3 are completed.\n• **6-Withdrawal Code (₦15,600)**: Allows 6 withdrawals before expiring.\n\nOnce expired, the code is cleared and you can generate a new one anytime.`;
   }
 
-  return `Welcome to 9jacash AI Support! I can assist you with:\n\n1. **Quick Code Current Pricing**:\n   • 1 Withdrawal: **₦7,800**\n   • 3 Withdrawals: **₦10,300**\n   • 6 Withdrawals: **₦15,600**\n2. **How to Purchase & Use**: Step-by-step payment to the official account and copying your code.\n3. **Bank Withdrawals**: How to transfer funds to any Nigerian bank.\n4. **Daily Earning**: Check-ins, spin wheel, and referral bonuses.\n\nWhat would you like assistance with?`;
+  return `Welcome to Nex-PlayNG AI Support! I can assist you with:\n\n1. **Quick Code Current Pricing**:\n   • 1 Withdrawal: **₦7,800**\n   • 3 Withdrawals: **₦10,300**\n   • 6 Withdrawals: **₦15,600**\n2. **How to Purchase & Use**: Step-by-step payment to the official account and copying your code.\n3. **Bank Withdrawals**: How to transfer funds to any Nigerian bank.\n4. **Daily Earning**: Check-ins, spin wheel, and referral bonuses.\n\nWhat would you like assistance with?`;
 }

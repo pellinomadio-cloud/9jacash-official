@@ -1579,7 +1579,7 @@ export async function getAdminQuickCodesFromFirestore(): Promise<AdminQuickCode[
   }
 }
 
-// 12. 9jacash Support Chat Threads (User <-> Admin Live Support)
+// 12. Nex-PlayNG Support Chat Threads (User <-> Admin Live Support)
 export const SUPPORT_CHATS_COLLECTION = 'support_chats';
 
 // In-memory per-user sequential queue & latest-thread cache so consecutive admin messages
@@ -1634,7 +1634,7 @@ function pickNewerSupportThread(
   return {
     ...fallbackBase,
     ...newestBase,
-    userName: newestBase.userName || fallbackBase.userName || '9jacash User',
+    userName: newestBase.userName || fallbackBase.userName || 'Nex-PlayNG User',
     userEmail: newestBase.userEmail || fallbackBase.userEmail || '',
     userProfilePicture: newestBase.userProfilePicture || fallbackBase.userProfilePicture || '',
     messages: mergedMessages,
@@ -1734,7 +1734,7 @@ export async function sendUserSupportMessageToFirestore(
     if (latestMsg && latestMsg.sender === 'user') {
       return {
         ok: false,
-        reason: 'Please wait for 9jacash Support to reply before sending another message.',
+        reason: 'Please wait for Nex-PlayNG Support to reply before sending another message.',
         thread: existing || undefined,
       };
     }
@@ -1754,7 +1754,7 @@ export async function sendUserSupportMessageToFirestore(
     const thread: SupportChatThread = {
       id: user.id,
       userId: user.id,
-      userName: user.name || existing?.userName || '9jacash User',
+      userName: user.name || existing?.userName || 'Nex-PlayNG User',
       userEmail: user.email || existing?.userEmail || '',
       userProfilePicture:
         user.profilePicture && user.profilePicture.length <= 120000
@@ -1815,7 +1815,7 @@ export async function sendAdminSupportReplyToFirestore(
         const adminMsg: SupportChatMessage = {
           id: prebuiltMessage?.id || `msg_${now}_${Math.random().toString(36).slice(2, 8)}`,
           sender: 'admin',
-          senderName: '9jacash Support',
+          senderName: 'Nex-PlayNG Support',
           text,
           timestamp: now,
           createdAt: nowIso,
@@ -1827,7 +1827,7 @@ export async function sendAdminSupportReplyToFirestore(
         const thread: SupportChatThread = {
           id: userId,
           userId,
-          userName: existing?.userName || userMeta?.name || '9jacash User',
+          userName: existing?.userName || userMeta?.name || 'Nex-PlayNG User',
           userEmail: existing?.userEmail || userMeta?.email || '',
           userProfilePicture: existing?.userProfilePicture || userMeta?.profilePicture || '',
           messages: updatedMessages,

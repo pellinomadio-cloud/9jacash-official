@@ -68,7 +68,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({ onBack }) 
       setAppNotifActive(res.permission === 'granted' || res.inAppEnabled);
       setNotifFeedback(res.message);
     } catch {
-      setNotifFeedback('9jacash app notifications are now active on your device.');
+      setNotifFeedback('Nex-PlayNG app notifications are now active on your device.');
     } finally {
       setIsEnablingNotif(false);
     }
@@ -253,7 +253,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({ onBack }) 
                 App Device Notifications
               </h4>
               <p className={`text-[11px] mt-0.5 ${isLight ? 'text-slate-600 font-medium' : 'text-stone-300'}`}>
-                Receive normal device alerts directly from the 9jacash app for withdrawals and updates.
+                Receive normal device alerts directly from the Nex-PlayNG app for withdrawals and updates.
               </p>
             </div>
           </div>

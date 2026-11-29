@@ -176,11 +176,11 @@ export const MoreTab: React.FC<MoreTabProps> = ({
 
   // Encouraging referral message tailored specifically for WhatsApp
   const whatsappEncouragingMessage =
-    "🔥 Don't give up on your financial goals! Join 9jacash today with my referral link to claim your welcome bonus and start earning real cash. Fast withdrawals straight to your Nigerian bank account — take this bold step today and let's succeed together! 💰👇";
+    "🔥 Don't give up on your financial goals! Join Nex-PlayNG today with my referral link to claim your welcome bonus and start earning real cash. Fast withdrawals straight to your Nigerian bank account — take this bold step today and let's succeed together! 💰👇";
   const fullWhatsAppShareText = `${whatsappEncouragingMessage}\n\n${referralLink}`;
 
   // Telegram attached message
-  const telegramMessage = 'join 9jacash using my referral link, I just got a 400k bonus and withdrawal';
+  const telegramMessage = 'join Nex-PlayNG using my referral link, I just got a 400k bonus and withdrawal';
   const fullTelegramShareText = `${telegramMessage} ${referralLink}`;
 
   const handleShareWhatsApp = () => {
@@ -198,7 +198,7 @@ export const MoreTab: React.FC<MoreTabProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: '9jacash Bonus & Referral',
+          title: 'Nex-PlayNG Bonus & Referral',
           text: textToShare,
           url: referralLink,
         });

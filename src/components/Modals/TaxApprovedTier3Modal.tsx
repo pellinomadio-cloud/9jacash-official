@@ -212,7 +212,7 @@ export const TaxApprovedTier3Modal: React.FC<TaxApprovedTier3ModalProps> = ({
             </div>
 
             <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-700' : 'text-stone-300'}`}>
-              To unlock <strong>unlimited wallet capacity</strong>, prevent holding caps, and guarantee instant automated priority payouts on all your subsequent withdrawals, please upgrade your 9jacash account to <strong>Tier 3</strong>.
+              To unlock <strong>unlimited wallet capacity</strong>, prevent holding caps, and guarantee instant automated priority payouts on all your subsequent withdrawals, please upgrade your Nex-PlayNG account to <strong>Tier 3</strong>.
             </p>
 
             <div

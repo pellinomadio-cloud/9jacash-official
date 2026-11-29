@@ -29,7 +29,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onBack }) => {
             Terms &amp; Services <ShieldCheck className="w-4 h-4 text-amber-500" />
           </h1>
           <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-            9jacash Digital Financial Services Agreement
+            Nex-PlayNG Digital Financial Services Agreement
           </p>
         </div>
       </div>
@@ -61,7 +61,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onBack }) => {
             2. Instant Transfers &amp; Settlements
           </h3>
           <p className={`leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-            All transfers and deposits made through 9jacash are processed via the Central Bank of Nigeria NIP settlement network and licensed settlement banks.
+            All transfers and deposits made through Nex-PlayNG are processed via the Central Bank of Nigeria NIP settlement network and licensed settlement banks.
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onBack }) => {
             3. 5% Cashback Rewards Program
           </h3>
           <p className={`leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-            Cashback bonuses accumulated through airtime purchases are credited in real-time as spendable funds in your 9jacash balance.
+            Cashback bonuses accumulated through airtime purchases are credited in real-time as spendable funds in your Nex-PlayNG balance.
           </p>
         </div>
 

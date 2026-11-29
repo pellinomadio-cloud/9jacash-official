@@ -1,4 +1,4 @@
-// 9jacash Native Installed App Notification Handlers (imported by both dev and production Service Workers)
+// Nex-PlayNG Native Installed App Notification Handlers (imported by both dev and production Service Workers)
 
 function showNativeAppNotification(title, options) {
   const safeOptions = options || {};
@@ -23,7 +23,7 @@ function showNativeAppNotification(title, options) {
     // Ignore unsupported Badging API
   }
 
-  return self.registration.showNotification(title || '9jacash', notifOptions);
+  return self.registration.showNotification(title || 'Nex-PlayNG', notifOptions);
 }
 
 self.addEventListener('notificationclick', (event) => {
@@ -82,8 +82,8 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: '9jacash • Account Alert',
-    body: 'Your 9jacash account is active. Tap to open the app.',
+    title: 'Nex-PlayNG • Account Alert',
+    body: 'Your Nex-PlayNG account is active. Tap to open the app.',
     icon: '/pwa-192x192.png',
     badge: '/icon-badge.png',
     vibrate: [200, 100, 200, 100, 300],
@@ -113,8 +113,8 @@ self.addEventListener('periodicsync', (event) => {
           if (data && data.documents && data.documents.length > 0) {
             const doc = data.documents[0];
             const fields = doc.fields || {};
-            const title = (fields.title && fields.title.stringValue) || '9jacash';
-            const body = (fields.body && fields.body.stringValue) || 'New update available on your 9jacash app.';
+            const title = (fields.title && fields.title.stringValue) || 'Nex-PlayNG';
+            const body = (fields.body && fields.body.stringValue) || 'New update available on your Nex-PlayNG app.';
             const actionUrl = (fields.actionUrl && fields.actionUrl.stringValue) || '/';
             return showNativeAppNotification(title, {
               body,

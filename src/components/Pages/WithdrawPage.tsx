@@ -117,7 +117,7 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
       return;
     }
     if (numAmount > safeUserBalance) {
-      setError('Insufficient funds in your 9jacash balance');
+      setError('Insufficient funds in your Nex-PlayNG balance');
       return;
     }
     if (accountNumber.length !== 10) {

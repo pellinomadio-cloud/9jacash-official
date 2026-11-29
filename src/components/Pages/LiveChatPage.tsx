@@ -42,7 +42,7 @@ export const LiveChatPage: React.FC<LiveChatPageProps> = ({
     {
       id: 'welcome-msg',
       sender: 'assistant',
-      text: `Hello ${user ? user.name.split(' ')[0] : 'there'}! 👋 Welcome to 9jacash Live Support.\n\nI am your AI Banking & Rewards Assistant. I can help you understand how 9jacash works, how to purchase a Quick Code, and how to withdraw your earnings to any Nigerian bank.\n\nHow can I help you today?`,
+      text: `Hello ${user ? user.name.split(' ')[0] : 'there'}! 👋 Welcome to Nex-PlayNG Live Support.\n\nI am your AI Banking & Rewards Assistant. I can help you understand how Nex-PlayNG works, how to purchase a Quick Code, and how to withdraw your earnings to any Nigerian bank.\n\nHow can I help you today?`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -55,7 +55,7 @@ export const LiveChatPage: React.FC<LiveChatPageProps> = ({
   const quickPrompts = [
     'What are the Quick Code prices?',
     'How do I purchase a Quick Code to withdraw?',
-    'How does 9jacash work and how do I earn?',
+    'How does Nex-PlayNG work and how do I earn?',
     'Why do Quick Codes expire?',
     'How long does deposit approval take?',
   ];
@@ -188,7 +188,7 @@ export const LiveChatPage: React.FC<LiveChatPageProps> = ({
             <div>
               <div className="flex items-center gap-1.5">
                 <h3 className={`text-sm font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  9jacash AI Assistant
+                  Nex-PlayNG AI Assistant
                 </h3>
                 <span className={`text-[10px] px-1.5 py-0.2 rounded font-semibold border ${
                   isLight
@@ -216,7 +216,7 @@ export const LiveChatPage: React.FC<LiveChatPageProps> = ({
             : 'bg-[#13141a] border-stone-800/80 text-stone-400'
         }`}>
           <ShieldCheck className="w-4 h-4 text-amber-500 flex-shrink-0" />
-          <span>Official 9jacash automated support for earnings, codes &amp; withdrawals.</span>
+          <span>Official Nex-PlayNG automated support for earnings, codes &amp; withdrawals.</span>
         </div>
 
         {messages.map((m) => {
@@ -326,7 +326,7 @@ export const LiveChatPage: React.FC<LiveChatPageProps> = ({
                 <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-bounce [animation-delay:0.2s]" />
                 <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-bounce [animation-delay:0.4s]" />
               </div>
-              <span>9jacash AI is thinking...</span>
+              <span>Nex-PlayNG AI is thinking...</span>
             </div>
           </div>
         )}
@@ -377,7 +377,7 @@ export const LiveChatPage: React.FC<LiveChatPageProps> = ({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask anything about 9jacash & quick codes..."
+            placeholder="Ask anything about Nex-PlayNG & quick codes..."
             className={`flex-1 py-2.5 px-4 rounded-2xl border text-xs transition-colors focus:outline-none ${
               isLight
                 ? 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-amber-400'

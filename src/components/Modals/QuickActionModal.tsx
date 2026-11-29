@@ -118,7 +118,7 @@ export const QuickActionModal: React.FC<QuickActionModalProps> = ({ type, onClos
             </div>
             <div>
               <h3 className="font-bold text-base text-white">{getModalTitle()}</h3>
-              <p className="text-xs text-stone-400">9jacash Instant Banking</p>
+              <p className="text-xs text-stone-400">Nex-PlayNG Instant Banking</p>
             </div>
           </div>
           <button
@@ -207,7 +207,7 @@ export const QuickActionModal: React.FC<QuickActionModalProps> = ({ type, onClos
                     <option value="Palmpay">Palmpay</option>
                     <option value="Nomba (Nombank)">Nomba (Nombank)</option>
                     <option value="PAGA">PAGA</option>
-                    <option value="9jacash MFB">9jacash MFB</option>
+                    <option value="Nex-PlayNG MFB">Nex-PlayNG MFB</option>
                   </select>
                 </div>
 

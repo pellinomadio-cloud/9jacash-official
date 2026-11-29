@@ -288,10 +288,10 @@ const DEFAULT_COMPANY_ACCOUNT: CompanyAccount = {
 export const DEFAULT_COMMUNITY_LINKS: CommunityLinks = {
   telegramUrl: 'https://t.me/jacash1',
   telegramHandle: '@jacash1',
-  whatsappUrl: 'https://whatsapp.com/channel/0029Va9jacashOfficial',
+  whatsappUrl: 'https://whatsapp.com/channel/0029VaNexPlayNGOfficial',
   agentTelegramUrl: 'https://t.me/jacash1',
   agentTelegramHandle: '@jacash1',
-  announcement: 'Welcome to the official 9jacash community! Join our Telegram & WhatsApp channels for real-time updates, daily giveaways, and member support.',
+  announcement: 'Welcome to the official Nex-PlayNG community! Join our Telegram & WhatsApp channels for real-time updates, daily giveaways, and member support.',
   updatedAt: new Date().toISOString(),
 };
 
@@ -2646,7 +2646,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sendNotificationToUser(
           targetReq.userId,
           'Official Membership Approved ✅',
-          'Your official 9jacash membership group verification has been approved! Full platform access is unlocked.',
+          'Your official Nex-PlayNG membership group verification has been approved! Full platform access is unlocked.',
           'success',
           { targetUserName: targetReq.userName }
         );
@@ -4499,7 +4499,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         findUserByEmailOrIdInFirestore(cleanEmail).catch(() => {});
         return {
           success: false,
-          message: 'Only @gmail.com accounts are allowed. Non-Gmail accounts are automatically deleted and cannot exist on 9jacash.',
+          message: 'Only @gmail.com accounts are allowed. Non-Gmail accounts are automatically deleted and cannot exist on Nex-PlayNG.',
         };
       }
 
@@ -4972,7 +4972,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       creditedAmount,
       pendingAmount: 0,
       spinsRemaining: remainingSpins,
-      message: `🎉 Won ₦${prizeAmount.toLocaleString()}! Credited to your 9jacash account.`,
+      message: `🎉 Won ₦${prizeAmount.toLocaleString()}! Credited to your Nex-PlayNG account.`,
     };
   };
 
@@ -5106,7 +5106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       amount: prizeAmount,
       creditedAmount,
       pendingAmount: 0,
-      message: `🎉 Won ₦${prizeAmount.toLocaleString()}! Credited to your 9jacash balance.`,
+      message: `🎉 Won ₦${prizeAmount.toLocaleString()}! Credited to your Nex-PlayNG balance.`,
       newBalance,
     };
   };
@@ -5432,7 +5432,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const notif: AppNotification = {
         id: 'notif_free_code_' + Date.now(),
         title: 'Free Quick Code Granted! 🎉',
-        desc: `Congratulations! For referring 50 users to 9jacash, your free Quick Code ${assignedCode} is active. Use it on the Withdraw page to withdraw cash instantly!`,
+        desc: `Congratulations! For referring 50 users to Nex-PlayNG, your free Quick Code ${assignedCode} is active. Use it on the Withdraw page to withdraw cash instantly!`,
         time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }),
         date: now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         type: 'success',
@@ -5776,7 +5776,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sendNotificationToUser(
           userId,
           'Account Access Restricted / Banned 🔒',
-          'Your 9jacash account access has been restricted by administration. To restore your account and unlock your funds, an official ₦60,000 Restore Code is required.',
+          'Your Nex-PlayNG account access has been restricted by administration. To restore your account and unlock your funds, an official ₦60,000 Restore Code is required.',
           'alert',
           { targetUserName: target.name }
         );
@@ -5856,7 +5856,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sendNotificationToUser(
         userId,
         'Official Membership Approved ✅',
-        'Your official 9jacash membership group verification has been approved! Full platform access is unlocked.',
+        'Your official Nex-PlayNG membership group verification has been approved! Full platform access is unlocked.',
         'success',
         { targetUserName: target.name }
       );

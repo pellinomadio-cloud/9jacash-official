@@ -292,7 +292,7 @@ export const PartnerCenterPage: React.FC<PartnerCenterPageProps> = ({
         <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold text-purple-200 tracking-wide">
-              9jacash Partnership Center
+              Nex-PlayNG Partnership Center
             </p>
             <div className="w-10 h-10 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
               <Crown className="w-5 h-5 text-amber-300" />
@@ -648,7 +648,7 @@ export const PartnerCenterPage: React.FC<PartnerCenterPageProps> = ({
                     1. Pay {formatNaira(PARTNER_CENTER_FEE)} into Company Account
                   </h3>
                   <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-                    Official 9jacash Partnership Center Account
+                    Official Nex-PlayNG Partnership Center Account
                   </p>
                 </div>
               </div>

@@ -602,7 +602,7 @@ export const BlockBlastGame: React.FC = () => {
         localStorage.setItem('9jacash_blockblast_highscore', finalScore.toString());
       }
 
-      // Credit real 9jacash balance
+      // Credit real Nex-PlayNG balance
       const reward = claimBlockBlastReward(linesCount, newCombo, finalScore);
       const praiseWords = [' SWEET!', 'GREAT!', 'AMAZING!', 'UNBELIEVABLE!', 'SUPER BLAST!'];
       const praise = praiseWords[Math.min(praiseWords.length - 1, linesCount + newCombo - 2)];
@@ -1160,7 +1160,7 @@ export const BlockBlastGame: React.FC = () => {
                 <strong>2. Blast Full Lines:</strong> Fill any horizontal row (8 blocks) or vertical column (6 blocks) to blast it!
               </p>
               <p>
-                <strong>3. Earn Instant Naira:</strong> Every line blast credits <strong>₦500 – ₦3,500+</strong> straight to your 9jacash wallet!
+                <strong>3. Earn Instant Naira:</strong> Every line blast credits <strong>₦500 – ₦3,500+</strong> straight to your Nex-PlayNG wallet!
               </p>
             </div>
 

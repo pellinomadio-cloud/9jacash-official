@@ -166,7 +166,7 @@ export const PageTransitionLoader: React.FC<PageTransitionLoaderProps> = ({
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>Encrypted 9jacash Network Connection</span>
+          <span>Encrypted Nex-PlayNG Network Connection</span>
         </div>
       </div>
     </div>

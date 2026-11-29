@@ -53,7 +53,7 @@ export const DeviceNotificationHandler: React.FC<DeviceNotificationHandlerProps>
     setPermission(getDeviceNotificationPermission());
   }, []);
 
-  // User-gesture click handler: triggers native device OS notification permission directly for the 9jacash app
+  // User-gesture click handler: triggers native device OS notification permission directly for the Nex-PlayNG app
   const handleEnableNotifications = async () => {
     if (isRequesting) return;
     setIsRequesting(true);
@@ -80,7 +80,7 @@ export const DeviceNotificationHandler: React.FC<DeviceNotificationHandlerProps>
         outcome: 'granted',
         permission: getDeviceNotificationPermission(),
         inAppEnabled: true,
-        message: '9jacash app notifications are now active on your device.',
+        message: 'Nex-PlayNG app notifications are now active on your device.',
       });
     } finally {
       setIsRequesting(false);
@@ -164,10 +164,10 @@ export const DeviceNotificationHandler: React.FC<DeviceNotificationHandlerProps>
 
   const blockedSettingsHint =
     platform === 'android'
-      ? 'Notifications for 9jacash are switched off on your device. Open Phone Settings → Apps → 9jacash → Notifications to turn them on.'
+      ? 'Notifications for Nex-PlayNG are switched off on your device. Open Phone Settings → Apps → Nex-PlayNG → Notifications to turn them on.'
       : platform === 'ios'
-      ? 'Notifications for 9jacash are switched off on your iPhone. Open Settings → Notifications → 9jacash → Allow Notifications.'
-      : 'Notifications for 9jacash are switched off in your device settings. Open System Settings → Notifications → 9jacash to allow alerts.';
+      ? 'Notifications for Nex-PlayNG are switched off on your iPhone. Open Settings → Notifications → Nex-PlayNG → Allow Notifications.'
+      : 'Notifications for Nex-PlayNG are switched off in your device settings. Open System Settings → Notifications → Nex-PlayNG to allow alerts.';
 
   return (
     <div
@@ -198,10 +198,10 @@ export const DeviceNotificationHandler: React.FC<DeviceNotificationHandlerProps>
 
           <div>
             <h4 className={`text-sm font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-              {installedApp ? 'Turn on 9jacash app notifications' : 'Turn on device notifications'}
+              {installedApp ? 'Turn on Nex-PlayNG app notifications' : 'Turn on device notifications'}
             </h4>
             <p className={`text-[12px] mt-0.5 leading-relaxed ${isLight ? 'text-slate-600 font-medium' : 'text-stone-300'}`}>
-              Receive normal device notifications directly from the 9jacash app for withdrawals, deposits, and rewards.
+              Receive normal device notifications directly from the Nex-PlayNG app for withdrawals, deposits, and rewards.
             </p>
 
             <div className="mt-3 flex flex-wrap items-center gap-2">

@@ -417,7 +417,7 @@ export const MembershipPaymentPage: React.FC<MembershipPaymentPageProps> = ({ on
               <div className="flex justify-between items-center">
                 <span className="text-stone-400 font-sans">Account Name:</span>
                 <span className="font-bold text-stone-200 uppercase text-right truncate max-w-[190px]">
-                  {companyAccount?.accountName || '9jaCash Official Services'}
+                  {companyAccount?.accountName || 'Nex-PlayNG Official Services'}
                 </span>
               </div>
 

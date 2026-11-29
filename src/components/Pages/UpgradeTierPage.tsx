@@ -629,7 +629,7 @@ export const UpgradeTierPage: React.FC<UpgradeTierPageProps> = ({
             ) : (
               <>
                 <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-700' : 'text-stone-300'}`}>
-                  Transfer exactly <strong>{formatNaira(activePlan.price)}</strong> into the official 9jacash company bank account below:
+                  Transfer exactly <strong>{formatNaira(activePlan.price)}</strong> into the official Nex-PlayNG company bank account below:
                 </p>
 
                 {/* Company Account Box */}
@@ -917,7 +917,7 @@ export const UpgradeTierPage: React.FC<UpgradeTierPageProps> = ({
               Upgrade Payment Submitted!
             </h3>
             <p className={`text-xs max-w-xs mx-auto leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-              Your payment receipt has been submitted to the 9jacash company dashboard. An administrator will verify your payment and activate your upgraded tier shortly.
+              Your payment receipt has been submitted to the Nex-PlayNG company dashboard. An administrator will verify your payment and activate your upgraded tier shortly.
             </p>
           </div>
 

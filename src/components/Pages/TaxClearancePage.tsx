@@ -636,7 +636,7 @@ export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
             <span className={`font-bold text-xs truncate max-w-[200px] ${
               isLight ? 'text-slate-900' : 'text-white'
             }`}>
-              {companyAccount?.accountName || '9jaCash Official Services'}
+              {companyAccount?.accountName || 'Nex-PlayNG Official Services'}
             </span>
           </div>
 
@@ -819,7 +819,7 @@ export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
                 </div>
 
                 <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-700' : 'text-stone-300'}`}>
-                  To unlock unlimited wallet capacity, prevent holding caps, and guarantee instant automated priority payouts on subsequent withdrawals, upgrade your 9jacash account to <strong>Tier 3</strong>.
+                  To unlock unlimited wallet capacity, prevent holding caps, and guarantee instant automated priority payouts on subsequent withdrawals, upgrade your Nex-PlayNG account to <strong>Tier 3</strong>.
                 </p>
 
                 <button

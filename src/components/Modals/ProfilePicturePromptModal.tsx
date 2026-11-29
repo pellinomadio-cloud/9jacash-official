@@ -101,7 +101,7 @@ export const ProfilePicturePromptModal: React.FC<ProfilePicturePromptModalProps>
 
             <p className={`text-xs max-w-xs mx-auto leading-relaxed ${isLight ? 'text-slate-600 font-medium' : 'text-stone-300'}`}>
               {userName ? `Hi ${userName}! ` : 'Hi there! '}
-              Add a profile picture to personalize and verify your 9jacash account. You can upload or update it anytime from the{' '}
+              Add a profile picture to personalize and verify your Nex-PlayNG account. You can upload or update it anytime from the{' '}
               <strong className={isLight ? 'text-slate-900' : 'text-white'}>More</strong> page under{' '}
               <strong className={isLight ? 'text-amber-700' : 'text-amber-400'}>Edit</strong>.
             </p>

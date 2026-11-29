@@ -310,7 +310,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             }`}
           >
             <LogOut className="w-4 h-4 text-red-600 dark:text-red-400" />
-            <span>Sign Out of 9jacash</span>
+            <span>Sign Out of Nex-PlayNG</span>
           </button>
         </div>
       </div>

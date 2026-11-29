@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings, onOpenNotificati
                     setNotifActive(res.permission === 'granted' || res.inAppEnabled);
                     setNotifFeedback(res.message);
                   } catch {
-                    setNotifFeedback('9jacash app notifications are now active on your device.');
+                    setNotifFeedback('Nex-PlayNG app notifications are now active on your device.');
                   } finally {
                     setIsEnablingNotif(false);
                   }

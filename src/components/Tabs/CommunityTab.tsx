@@ -27,7 +27,7 @@ export const CommunityTab: React.FC = () => {
   // Dynamic live links configured exclusively by Admin in Admin Dashboard
   const telegramUrl = communityLinks?.telegramUrl || 'https://t.me/jacash1';
   const telegramHandle = communityLinks?.telegramHandle || '@jacash1';
-  const whatsappUrl = communityLinks?.whatsappUrl || 'https://whatsapp.com/channel/0029Va9jacashOfficial';
+  const whatsappUrl = communityLinks?.whatsappUrl || 'https://whatsapp.com/channel/0029VaNexPlayNGOfficial';
 
   const handleCopyTelegramHandle = () => {
     soundFx.playClick();
@@ -53,7 +53,7 @@ export const CommunityTab: React.FC = () => {
             <Users className={`w-5 h-5 ${isLight ? 'text-amber-600' : 'text-amber-400'}`} />
           </h2>
           <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-            Join the official 9jacash Telegram &amp; WhatsApp channels
+            Join the official Nex-PlayNG Telegram &amp; WhatsApp channels
           </p>
         </div>
         <div
@@ -108,7 +108,7 @@ export const CommunityTab: React.FC = () => {
                 isLight ? 'text-amber-700' : 'text-amber-400'
               }`}
             >
-              OFFICIAL 9JACASH PORTAL
+              OFFICIAL Nex-PlayNG PORTAL
             </span>
             <h3 className={`text-base font-extrabold ${isLight ? 'text-slate-900' : 'text-white'}`}>
               Connect With 14,800+ Earners
@@ -156,7 +156,7 @@ export const CommunityTab: React.FC = () => {
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <h3 className={`text-base font-extrabold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  9jacash Telegram
+                  Nex-PlayNG Telegram
                 </h3>
                 <span
                   className={`text-[9px] px-1.5 py-0.5 rounded font-bold border ${
@@ -269,7 +269,7 @@ export const CommunityTab: React.FC = () => {
         >
           <div className="flex items-center justify-center gap-2">
             <Send className="w-4 h-4 fill-white" />
-            <span>JOIN 9JACASH TELEGRAM CHANNEL ({telegramHandle})</span>
+            <span>JOIN Nex-PlayNG TELEGRAM CHANNEL ({telegramHandle})</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </div>
         </a>
@@ -308,7 +308,7 @@ export const CommunityTab: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <h3 className={`text-base font-extrabold ${isLight ? 'text-slate-900' : 'text-white'}`}>
-                  9jacash WhatsApp
+                  Nex-PlayNG WhatsApp
                 </h3>
                 <span
                   className={`text-[9px] px-1.5 py-0.5 rounded font-bold border ${
@@ -347,7 +347,7 @@ export const CommunityTab: React.FC = () => {
             >
               <ShieldCheck className="w-2.5 h-2.5" />
             </div>
-            <span>Official verified updates from 9jacash Company Team</span>
+            <span>Official verified updates from Nex-PlayNG Company Team</span>
           </div>
           <div className="flex items-center gap-2">
             <div
@@ -373,7 +373,7 @@ export const CommunityTab: React.FC = () => {
         >
           <div className="flex items-center justify-center gap-2">
             <MessageCircle className={`w-4 h-4 ${isLight ? 'fill-white' : 'fill-black'}`} />
-            <span>JOIN 9JACASH WHATSAPP CHANNEL</span>
+            <span>JOIN Nex-PlayNG WHATSAPP CHANNEL</span>
             <ExternalLink className={`w-3.5 h-3.5 ${isLight ? 'text-white' : 'text-black'}`} />
           </div>
         </a>
@@ -389,7 +389,7 @@ export const CommunityTab: React.FC = () => {
       >
         <ShieldCheck className={`w-5 h-5 flex-shrink-0 ${isLight ? 'text-amber-600' : 'text-amber-400'}`} />
         <p className="text-[11px] leading-relaxed">
-          <strong className={isLight ? 'text-slate-900' : 'text-stone-200'}>Security Notice:</strong> Official 9jacash company representatives will <strong>never</strong> ask for your 4-digit security PIN or login credentials on Telegram or WhatsApp.
+          <strong className={isLight ? 'text-slate-900' : 'text-stone-200'}>Security Notice:</strong> Official Nex-PlayNG company representatives will <strong>never</strong> ask for your 4-digit security PIN or login credentials on Telegram or WhatsApp.
         </p>
       </div>
     </div>

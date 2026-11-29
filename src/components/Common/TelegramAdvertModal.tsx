@@ -78,7 +78,7 @@ export const TelegramAdvertModal: React.FC<TelegramAdvertModalProps> = ({
               }`}
             >
               <Gift className={`w-3.5 h-3.5 ${isLight ? 'text-amber-600' : 'text-amber-400'}`} />
-              Welcome to 9jacash
+              Welcome to Nex-PlayNG
             </div>
             <h2
               className={`text-xl font-extrabold tracking-tight ${
@@ -140,7 +140,7 @@ export const TelegramAdvertModal: React.FC<TelegramAdvertModalProps> = ({
             >
               <ShieldCheck className="w-3.5 h-3.5 stroke-[2.5]" />
             </div>
-            <span>Direct access to verified 9jacash admins</span>
+            <span>Direct access to verified Nex-PlayNG admins</span>
           </div>
         </div>
 
@@ -180,7 +180,7 @@ export const TelegramAdvertModal: React.FC<TelegramAdvertModalProps> = ({
             isLight ? 'text-slate-500' : 'text-stone-400'
           }`}
         >
-          Official 9jacash Community • Free to Join
+          Official Nex-PlayNG Community • Free to Join
         </p>
       </div>
     </div>

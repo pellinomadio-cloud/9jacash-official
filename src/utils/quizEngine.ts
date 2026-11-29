@@ -1,5 +1,5 @@
 /**
- * Dynamic & Personalized Quiz Engine for 9jacash
+ * Dynamic & Personalized Quiz Engine for Nex-PlayNG
  * 
  * Guarantees:
  * 1. Questions differ from user to user (deterministic per-user seed).
@@ -775,7 +775,7 @@ export function generateProceduralQuestion(
 
     return {
       id: `proc_reward_${bAmt}_${multiplier}_${variantIndex}`,
-      question: `If a 9jacash earner receives a ${multiplier}x cash multiplier on a task reward of ₦${bAmt.toLocaleString()}, what is the total amount received?`,
+      question: `If a Nex-PlayNG earner receives a ${multiplier}x cash multiplier on a task reward of ₦${bAmt.toLocaleString()}, what is the total amount received?`,
       options: allOptions,
       correctIndex: allOptions.indexOf(`₦${totalReward.toLocaleString()}`),
       category: 'Rewards Math',

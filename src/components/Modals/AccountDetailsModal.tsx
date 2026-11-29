@@ -57,7 +57,7 @@ export const AccountDetailsModal: React.FC<AccountDetailsModalProps> = ({ isOpen
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: 'My 9jacash Profile',
+        title: 'My Nex-PlayNG Profile',
         text: `Name: ${user.name}\nEmail: ${user.email}\nReferral Code: ${user.referralCode || ''}`,
       }).catch(() => {});
     } else {
@@ -76,7 +76,7 @@ export const AccountDetailsModal: React.FC<AccountDetailsModalProps> = ({ isOpen
             </div>
             <div>
               <h3 className="font-bold text-base text-white">Profile Details</h3>
-              <p className="text-xs text-stone-400">Your 9jacash Earner Credentials</p>
+              <p className="text-xs text-stone-400">Your Nex-PlayNG Earner Credentials</p>
             </div>
           </div>
           <button

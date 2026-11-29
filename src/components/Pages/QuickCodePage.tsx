@@ -461,7 +461,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                   Withdrawal Quick Code Activation
                 </h3>
                 <p className={`leading-relaxed text-[11px] ${isLight ? 'text-slate-600' : 'text-stone-300'}`}>
-                  To initiate bank withdrawals on 9jacash, select an activation plan below. After payment, upload your receipt for company approval.
+                  To initiate bank withdrawals on Nex-PlayNG, select an activation plan below. After payment, upload your receipt for company approval.
                 </p>
               </div>
 
@@ -718,7 +718,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                       <div className="w-1 h-4 bg-amber-500 rounded-full animate-bounce [animation-delay:75ms]" />
                       <div className="w-1 h-2 bg-amber-500 rounded-full animate-bounce [animation-delay:220ms]" />
                       <span className={`text-[10px] ml-2 italic ${isLight ? 'text-slate-700' : 'text-stone-300'}`}>
-                        "9jacash is 100% legit... Do NOT use OPay or PalmPay..."
+                        "Nex-PlayNG is 100% legit... Do NOT use OPay or PalmPay..."
                       </span>
                     </div>
                   )}
@@ -730,7 +730,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                     <div className={`flex items-start gap-2 ${isLight ? 'text-slate-700' : 'text-stone-200'}`}>
                       <span className="text-emerald-500 font-bold shrink-0">✓</span>
                       <span>
-                        <strong className="text-emerald-600 dark:text-emerald-400 font-bold">9jacash is 100% Legit:</strong> Verified platform with instant payout approvals.
+                        <strong className="text-emerald-600 dark:text-emerald-400 font-bold">Nex-PlayNG is 100% Legit:</strong> Verified platform with instant payout approvals.
                       </span>
                     </div>
                     <div className={`flex items-start gap-2 ${isLight ? 'text-red-700' : 'text-red-300'}`}>
@@ -1029,7 +1029,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                     <span>Minimum Withdrawal Requirement</span>
                   </div>
                   <p className={`text-[11px] leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-300'}`}>
-                    With your active Quick Code, the minimum withdrawal amount on 9jacash is <strong className="text-amber-500 font-mono">₦100,000</strong>.
+                    With your active Quick Code, the minimum withdrawal amount on Nex-PlayNG is <strong className="text-amber-500 font-mono">₦100,000</strong>.
                   </p>
                 </div>
 

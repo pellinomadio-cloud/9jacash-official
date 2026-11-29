@@ -1621,7 +1621,7 @@ export const CandyCrushGame: React.FC = () => {
               </div>
               <div className="text-[10px] font-semibold text-emerald-700 flex items-center justify-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Credited to your 9jacash wallet</span>
+                <span>Credited to your Nex-PlayNG wallet</span>
               </div>
             </div>
 

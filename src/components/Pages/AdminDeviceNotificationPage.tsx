@@ -44,7 +44,7 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
   const [isLoading, setIsLoading] = useState(true);
 
   // Form State
-  const defaultTitle = 'Message from 9jacash company';
+  const defaultTitle = 'Message from Nex-PlayNG company';
   const [notificationTitle, setNotificationTitle] = useState(defaultTitle);
   const [notificationBody, setNotificationBody] = useState(
     'Bank withdrawals are now processing with instant 2-minute settlement. Tap to cashout.'
@@ -100,27 +100,27 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
   const presets = [
     {
       label: '⚡ Instant Withdrawals',
-      body: 'Message from 9jacash company: Bank payouts are now processing with instant 2-minute settlement. Tap to cashout your balance.',
+      body: 'Message from Nex-PlayNG company: Bank payouts are now processing with instant 2-minute settlement. Tap to cashout your balance.',
       url: '/withdraw',
     },
     {
       label: '🎁 Daily Cash Bonus',
-      body: 'Message from 9jacash company: Your free daily reward is ready to claim today. Tap to collect your bonus cash.',
+      body: 'Message from Nex-PlayNG company: Your free daily reward is ready to claim today. Tap to collect your bonus cash.',
       url: '/earn',
     },
     {
       label: '🔑 Quick Code Service',
-      body: 'Message from 9jacash company: Quick Code authorization service is currently active with high success rate. Tap to generate code.',
+      body: 'Message from Nex-PlayNG company: Quick Code authorization service is currently active with high success rate. Tap to generate code.',
       url: '/quickcode',
     },
     {
       label: '🛡️ Account Verification',
-      body: 'Message from 9jacash company: Ensure your KYC verification and bank details are confirmed to enjoy unlimited daily limits.',
+      body: 'Message from Nex-PlayNG company: Ensure your KYC verification and bank details are confirmed to enjoy unlimited daily limits.',
       url: '/account_details',
     },
     {
       label: '📢 Company Announcement',
-      body: 'Message from 9jacash company: Important update from management regarding account bonuses and improved payout channels.',
+      body: 'Message from Nex-PlayNG company: Important update from management regarding account bonuses and improved payout channels.',
       url: '/',
     },
   ];
@@ -150,7 +150,7 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
         id: broadcastId,
         title: notificationTitle.trim() || defaultTitle,
         body: notificationBody.trim(),
-        senderLabel: 'Message from 9jacash company',
+        senderLabel: 'Message from Nex-PlayNG company',
         targetPlatform,
         timestamp: Date.now(),
         createdAt: now.toISOString(),
@@ -175,7 +175,7 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
         isBroadcast: true,
         isDevicePush: true,
         targetPlatform,
-        senderLabel: 'Message from 9jacash company',
+        senderLabel: 'Message from Nex-PlayNG company',
         actionUrl: targetActionUrl || '/',
       };
       await saveNotificationToFirestore(appNotif);
@@ -218,7 +218,7 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
 
       playNotificationChime();
       const success = await sendDeviceNotification(notificationTitle.trim() || defaultTitle, {
-        body: notificationBody.trim() || 'Test device notification from 9jacash company.',
+        body: notificationBody.trim() || 'Test device notification from Nex-PlayNG company.',
         tag: `9jacash-test-${Date.now()}`,
         data: { url: targetActionUrl || '/' },
       });
@@ -360,7 +360,7 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
 
               <div className="px-2.5 py-1 rounded-xl bg-stone-900 border border-stone-800 text-[11px] text-cyan-300 font-bold flex items-center gap-1.5">
                 <Bell className="w-3.5 h-3.5" />
-                <span>Message from 9jacash company</span>
+                <span>Message from Nex-PlayNG company</span>
               </div>
             </div>
 
@@ -401,12 +401,12 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
                   type="text"
                   value={notificationTitle}
                   onChange={(e) => setNotificationTitle(e.target.value)}
-                  placeholder="Message from 9jacash company"
+                  placeholder="Message from Nex-PlayNG company"
                   required
                   className="w-full px-3.5 py-2.5 bg-[#1c1e26] border border-stone-700 rounded-xl text-white text-xs font-semibold focus:border-cyan-400 focus:outline-none transition-colors"
                 />
                 <span className="text-[10px] text-stone-400 mt-1 block">
-                  Official branding required: Defaults to &ldquo;Message from 9jacash company&rdquo;.
+                  Official branding required: Defaults to &ldquo;Message from Nex-PlayNG company&rdquo;.
                 </span>
               </div>
 
@@ -601,7 +601,7 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
                       <div className="w-4 h-4 rounded-md bg-emerald-500 flex items-center justify-center text-black font-extrabold text-[9px]">
                         9J
                       </div>
-                      <span className="text-[11px] font-bold text-stone-200">9jacash</span>
+                      <span className="text-[11px] font-bold text-stone-200">Nex-PlayNG</span>
                       <span className="text-[9px] text-stone-400">• now</span>
                     </div>
                     <span className="text-[9px] px-1.5 py-0.2 rounded bg-cyan-500/20 text-cyan-300 font-bold">
@@ -650,7 +650,7 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
                         9J
                       </div>
                       <span className="text-[10px] font-bold text-white uppercase tracking-wider">
-                        9JACASH
+                        Nex-PlayNG
                       </span>
                     </div>
                     <span className="text-[9px] text-stone-300">now</span>

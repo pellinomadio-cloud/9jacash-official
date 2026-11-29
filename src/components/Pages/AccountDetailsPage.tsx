@@ -62,7 +62,7 @@ export const AccountDetailsPage: React.FC<AccountDetailsPageProps> = ({ onBack, 
   const handleShare = () => {
     if (navigator.share) {
       navigator.share({
-        title: 'My 9jacash Profile',
+        title: 'My Nex-PlayNG Profile',
         text: `Name: ${user.name}\nEmail: ${user.email}\nReferral Code: ${user.referralCode || ''}`,
       }).catch(() => {});
     } else {
@@ -85,7 +85,7 @@ export const AccountDetailsPage: React.FC<AccountDetailsPageProps> = ({ onBack, 
           <h1 className="text-lg font-bold text-white flex items-center gap-1.5">
             Profile Details <User className="w-4 h-4 text-amber-400" />
           </h1>
-          <p className="text-xs text-stone-400">Your official 9jacash earner credentials</p>
+          <p className="text-xs text-stone-400">Your official Nex-PlayNG earner credentials</p>
         </div>
       </div>
 
@@ -98,7 +98,7 @@ export const AccountDetailsPage: React.FC<AccountDetailsPageProps> = ({ onBack, 
             </div>
             <div>
               <span className="text-xs uppercase tracking-widest text-amber-400 font-bold block">
-                9JACASH EARNER
+                Nex-PlayNG EARNER
               </span>
               <span className="text-xs text-stone-400">Rewards &amp; Cash Earner</span>
             </div>

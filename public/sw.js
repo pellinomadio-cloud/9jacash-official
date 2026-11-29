@@ -1,4 +1,4 @@
-// 9jacash Installed App & Device Notification Service Worker
+// Nex-PlayNG Installed App & Device Notification Service Worker
 self.addEventListener('install', () => {
   self.skipWaiting();
 });

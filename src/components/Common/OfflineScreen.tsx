@@ -32,7 +32,7 @@ export const OfflineScreen: React.FC<OfflineScreenProps> = ({ onRetry }) => {
           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-extrabold text-sm shadow-lg shadow-amber-500/20">
             9J
           </div>
-          <span className="text-lg font-black tracking-wider text-white">9JACASH</span>
+          <span className="text-lg font-black tracking-wider text-white">Nex-PlayNG</span>
         </div>
 
         {/* Pulsing Offline Graphic */}

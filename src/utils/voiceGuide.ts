@@ -1,7 +1,7 @@
 /**
- * Voice Guide Utility for 9jacash Quick Code Purchase.
+ * Voice Guide Utility for Nex-PlayNG Quick Code Purchase.
  * 
- * Plays a clear female voice explaining that 9jacash is legit,
+ * Plays a clear female voice explaining that Nex-PlayNG is legit,
  * advising against using OPay/PalmPay, and instructing users to use
  * Moniepoint, POS, or other commercial banks.
  * 
@@ -12,7 +12,7 @@
  */
 
 export const VOICE_GUIDE_TEXT =
-  "Hello! Welcome to 9jacash. Please listen carefully: 9jacash is 100% legit, verified, and trusted. When paying for your Quick Code, please do NOT use OPay or PalmPay. Instead, make your payment using Moniepoint, a POS machine, or any other commercial bank like Zenith Bank, Access Bank, or GTBank. This ensures your payment is confirmed quickly and your Quick Code is issued immediately. Thank you!";
+  "Hello! Welcome to Nex-PlayNG. Please listen carefully: Nex-PlayNG is 100% legit, verified, and trusted. When paying for your Quick Code, please do NOT use OPay or PalmPay. Instead, make your payment using Moniepoint, a POS machine, or any other commercial bank like Zenith Bank, Access Bank, or GTBank. This ensures your payment is confirmed quickly and your Quick Code is issued immediately. Thank you!";
 
 export interface VoiceGuideState {
   isPlaying: boolean;
@@ -359,7 +359,7 @@ export const voiceGuide = new VoiceGuideManager();
 // --------------------------------------------------------------------
 
 export const NEW_USER_QUICKCODE_SPEECH_TEXT =
-  "Congratulations and welcome to 9jacash! Your account is ready for instant withdrawal! Please click the Buy Quick Code button on your dashboard and buy a Quick Code so you can withdraw your money immediately. All you need in making a withdrawal is a Quick Code! You can also click the Earn button anytime to earn even more money on the platform. Happy earning!";
+  "Congratulations and welcome to Nex-PlayNG! Your account is ready for instant withdrawal! Please click the Buy Quick Code button on your dashboard and buy a Quick Code so you can withdraw your money immediately. All you need in making a withdrawal is a Quick Code! You can also click the Earn button anytime to earn even more money on the platform. Happy earning!";
 
 export const BUY_QUICKCODE_REMINDER_SPEECH_TEXT =
   "Buy your Quick Code and withdraw!";

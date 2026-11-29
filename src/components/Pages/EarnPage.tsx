@@ -1033,7 +1033,7 @@ export const EarnPage: React.FC<EarnPageProps> = ({ onBack, onUpgradeTier }) => 
                 Claim <span className="text-amber-300">₦5,000</span> Free Every 24 Hours
               </h2>
               <p className="text-xs text-white/90 leading-relaxed">
-                Active earner incentive credited straight to your 9jacash available balance.
+                Active earner incentive credited straight to your Nex-PlayNG available balance.
               </p>
             </div>
 

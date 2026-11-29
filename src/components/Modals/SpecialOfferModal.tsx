@@ -44,11 +44,11 @@ export const SpecialOfferModal: React.FC<SpecialOfferModalProps> = ({
 
   // Encouraging referral message tailored specifically for WhatsApp
   const whatsappEncouragingMessage =
-    "🔥 Don't give up on your financial goals! Join 9jacash today with my referral link to claim your welcome bonus and start earning real cash. Fast withdrawals straight to your Nigerian bank account — take this bold step today and let's succeed together! 💰👇";
+    "🔥 Don't give up on your financial goals! Join Nex-PlayNG today with my referral link to claim your welcome bonus and start earning real cash. Fast withdrawals straight to your Nigerian bank account — take this bold step today and let's succeed together! 💰👇";
   const fullWhatsAppShareText = `${whatsappEncouragingMessage}\n\n${referralLink}`;
 
   // Telegram message (as requested previously)
-  const telegramMessage = 'join 9jacash using my referral link, I just got a 400k bonus and withdrawal';
+  const telegramMessage = 'join Nex-PlayNG using my referral link, I just got a 400k bonus and withdrawal';
   const fullTelegramShareText = `${telegramMessage} ${referralLink}`;
 
   const handleCopyLink = () => {
@@ -79,7 +79,7 @@ export const SpecialOfferModal: React.FC<SpecialOfferModalProps> = ({
     if (navigator.share) {
       try {
         await navigator.share({
-          title: '9jacash 400k Bonus & Free Quick Code',
+          title: 'Nex-PlayNG 400k Bonus & Free Quick Code',
           text: textToShare,
           url: referralLink,
         });
@@ -139,7 +139,7 @@ export const SpecialOfferModal: React.FC<SpecialOfferModalProps> = ({
             Get a Free Quick Code! 🎁
           </h3>
           <p className="text-xs sm:text-[13px] text-stone-300 mt-1.5 leading-relaxed max-w-sm mx-auto">
-            Refer <strong className="text-amber-400 font-extrabold">50 users</strong> to join 9jacash and unlock a <strong className="text-white">100% Free Quick Code</strong> to withdraw your balance directly to your bank account without purchasing a code!
+            Refer <strong className="text-amber-400 font-extrabold">50 users</strong> to join Nex-PlayNG and unlock a <strong className="text-white">100% Free Quick Code</strong> to withdraw your balance directly to your bank account without purchasing a code!
           </p>
         </div>
 

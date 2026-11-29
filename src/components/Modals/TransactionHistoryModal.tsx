@@ -116,7 +116,7 @@ export const TransactionHistoryModal: React.FC<TransactionHistoryModalProps> = (
               </div>
               <div className="flex justify-between py-1">
                 <span className="text-stone-400">Payment Channel</span>
-                <span className="font-semibold text-white">9jacash Instant Settlement</span>
+                <span className="font-semibold text-white">Nex-PlayNG Instant Settlement</span>
               </div>
             </div>
 

@@ -167,7 +167,7 @@ export const TransactionHistoryPage: React.FC<TransactionHistoryPageProps> = ({
             </div>
             <div className="flex justify-between py-2">
               <span className="text-stone-400">Channel</span>
-              <span className="font-bold text-white">9jacash Instant Settlement</span>
+              <span className="font-bold text-white">Nex-PlayNG Instant Settlement</span>
             </div>
           </div>
 

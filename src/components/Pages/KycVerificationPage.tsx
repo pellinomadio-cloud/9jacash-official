@@ -470,7 +470,7 @@ export const KycVerificationPage: React.FC<KycVerificationPageProps> = ({ onBack
             ) : (
               <>
                 <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-700' : 'text-stone-300'}`}>
-                  Transfer exactly <strong>{formatNaira(kycFee)}</strong> into the official 9jacash company bank account below:
+                  Transfer exactly <strong>{formatNaira(kycFee)}</strong> into the official Nex-PlayNG company bank account below:
                 </p>
 
                 {/* Account Details Box */}

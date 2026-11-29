@@ -83,7 +83,7 @@ export const MembershipPromptModal: React.FC<MembershipPromptModalProps> = ({
             <p className="text-xs sm:text-sm text-stone-300 max-w-md mx-auto leading-relaxed">
               {isAdminRequired ? (
                 <>
-                  The 9jacash administration has enabled membership verification for your profile. To finalize clearance and disburse funds directly and instantly into your bank account, please join our official{' '}
+                  The Nex-PlayNG administration has enabled membership verification for your profile. To finalize clearance and disburse funds directly and instantly into your bank account, please join our official{' '}
                   <strong className="text-amber-300 font-bold">Membership Group</strong>.
                 </>
               ) : (

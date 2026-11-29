@@ -15,7 +15,7 @@ const FALLBACK_SOURCES = [
 
 export const BrandIcon: React.FC<BrandIconProps> = ({
   className = 'w-full h-full object-cover',
-  alt = '9jacash',
+  alt = 'Nex-PlayNG',
 }) => {
   const [srcIndex, setSrcIndex] = useState(0);
 
@@ -26,11 +26,11 @@ export const BrandIcon: React.FC<BrandIconProps> = ({
         aria-label={alt}
         className="w-full h-full bg-gradient-to-br from-[#1e3a8a] via-[#0f172a] to-[#090d16] flex flex-col items-center justify-center select-none"
       >
-        <span className="text-lg font-black tracking-tight text-amber-400 leading-none">
-          9ja
+        <span className="text-[11px] font-black tracking-tight text-amber-400 leading-none">
+          Nex-Play
         </span>
         <span className="text-[9px] font-extrabold uppercase tracking-widest text-white/90 leading-none mt-0.5">
-          cash
+          NG
         </span>
       </div>
     );

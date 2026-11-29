@@ -164,7 +164,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
     return () => clearInterval(interval);
   }, []);
 
-  // Subscribe to real-time 9jacash Support Chat threads
+  // Subscribe to real-time Nex-PlayNG Support Chat threads
   useEffect(() => {
     const unsub = subscribeToAllSupportChats((threads) => {
       setSupportThreads(threads);
@@ -203,7 +203,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
   // Community Channels & Agent Form state
   const [telegramUrlInput, setTelegramUrlInput] = useState(communityLinks?.telegramUrl || 'https://t.me/jacash1');
   const [telegramHandleInput, setTelegramHandleInput] = useState(communityLinks?.telegramHandle || '@jacash1');
-  const [whatsappUrlInput, setWhatsappUrlInput] = useState(communityLinks?.whatsappUrl || 'https://whatsapp.com/channel/0029Va9jacashOfficial');
+  const [whatsappUrlInput, setWhatsappUrlInput] = useState(communityLinks?.whatsappUrl || 'https://whatsapp.com/channel/0029VaNexPlayNGOfficial');
   const [agentTelegramUrlInput, setAgentTelegramUrlInput] = useState(communityLinks?.agentTelegramUrl || 'https://t.me/jacash1');
   const [agentTelegramHandleInput, setAgentTelegramHandleInput] = useState(communityLinks?.agentTelegramHandle || '@jacash1');
   const [communityAnnouncementInput, setCommunityAnnouncementInput] = useState(communityLinks?.announcement || '');
@@ -319,7 +319,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
       map.set(incoming.userId, {
         ...existing,
         ...incoming,
-        userName: incoming.userName || existing.userName || '9jacash User',
+        userName: incoming.userName || existing.userName || 'Nex-PlayNG User',
         userEmail: incoming.userEmail || existing.userEmail || '',
         userProfilePicture: existing.userProfilePicture || incoming.userProfilePicture || '',
         messages: mergedMsgs,
@@ -340,7 +340,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
         mergeIntoMap({
           ...u.supportChat,
           userId: u.id,
-          userName: u.supportChat.userName || u.name || '9jacash User',
+          userName: u.supportChat.userName || u.name || 'Nex-PlayNG User',
           userEmail: u.supportChat.userEmail || u.email || '',
           userProfilePicture: u.profilePicture || u.supportChat.userProfilePicture || '',
         });
@@ -512,7 +512,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
     const newMsg: SupportChatMessage = {
       id: `msg_${now}_${Math.random().toString(36).slice(2, 7)}`,
       sender: 'admin',
-      senderName: '9jacash Support',
+      senderName: 'Nex-PlayNG Support',
       text: replyText,
       timestamp: now,
       createdAt: nowIso,
@@ -1084,7 +1084,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
     });
     setMsgTitle(`Withdrawal Transfer Cleared - ${formatNaira(safeAcc.amount || 0)}`);
     setMsgDesc(
-      `Hello ${safeAcc.userName || 'User'},\n\nYour withdrawal request of ${formatNaira(safeAcc.amount || 0)} has been successfully processed and transferred to your bank account (${safeAcc.bank} - ${safeAcc.accountNumber}).\n\nPlease find your official transfer confirmation slip screenshot attached below.\n\nThank you for choosing 9jacash!`
+      `Hello ${safeAcc.userName || 'User'},\n\nYour withdrawal request of ${formatNaira(safeAcc.amount || 0)} has been successfully processed and transferred to your bank account (${safeAcc.bank} - ${safeAcc.accountNumber}).\n\nPlease find your official transfer confirmation slip screenshot attached below.\n\nThank you for choosing Nex-PlayNG!`
     );
     setMsgScreenshotUrl('');
     setMsgScreenshotName('');
@@ -3042,7 +3042,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                 <label className="block font-semibold text-stone-300 mb-1">Account Name</label>
                 <input
                   type="text"
-                  placeholder="e.g. 9JACASH ENTERPRISES"
+                  placeholder="e.g. Nex-PlayNG ENTERPRISES"
                   value={accountName}
                   onChange={(e) => setAccountName(e.target.value)}
                   className="w-full p-2.5 bg-[#1c1e26] border border-stone-800 rounded-xl text-white text-xs uppercase focus:border-amber-500 focus:outline-none"
@@ -3610,7 +3610,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
             <div>
               <h3 className={`text-sm font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
                 <Headphones className={`w-4 h-4 ${isLight ? 'text-emerald-600' : 'text-emerald-400'}`} />
-                9jacash Support Inbox
+                Nex-PlayNG Support Inbox
               </h3>
               <p className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
                 Messages sync in real time. You can send multiple messages in a row; replying unlocks the user&apos;s next message.
@@ -3675,7 +3675,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                 No Support Messages Yet
               </p>
               <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-stone-500'}`}>
-                When users message 9jacash Support from the Support page, their conversation will appear here immediately.
+                When users message Nex-PlayNG Support from the Support page, their conversation will appear here immediately.
               </p>
             </div>
           ) : (
@@ -3737,7 +3737,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                                 isLight ? 'text-slate-900' : 'text-white'
                               }`}
                             >
-                              {thread.userName || '9jacash User'}
+                              {thread.userName || 'Nex-PlayNG User'}
                             </span>
                             <div className="flex items-center gap-1 flex-shrink-0">
                               <span
@@ -3853,7 +3853,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                                 isLight ? 'text-slate-900' : 'text-white'
                               }`}
                             >
-                              {selectedSupportThread.userName || '9jacash User'}
+                              {selectedSupportThread.userName || 'Nex-PlayNG User'}
                             </h4>
                             <p
                               className={`text-[10px] truncate ${
@@ -3904,7 +3904,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                                     : 'text-amber-300'
                                 }`}
                               >
-                                {isAdmin ? '9jacash Support (You)' : selectedSupportThread.userName || 'User'}
+                                {isAdmin ? 'Nex-PlayNG Support (You)' : selectedSupportThread.userName || 'User'}
                               </span>
                               <div
                                 className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed transition-opacity ${

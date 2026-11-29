@@ -40,7 +40,7 @@ export const PWAInstallButton: React.FC = () => {
         onClick={handleInstallClick}
         disabled={isInstalling}
         className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 px-3 py-2 text-xs font-extrabold text-black shadow-md shadow-amber-500/20 transition-all cursor-pointer active:scale-95 disabled:opacity-70"
-        title="Install 9jacash App"
+        title="Install Nex-PlayNG App"
       >
         <Download className="w-3.5 h-3.5 stroke-[2.5]" />
         <span>{isInstalling ? 'Installing...' : 'Install App'}</span>
@@ -52,11 +52,11 @@ export const PWAInstallButton: React.FC = () => {
             <div className="flex items-center justify-between border-b border-stone-800 pb-3.5">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl border border-amber-400/50 shadow-lg shadow-amber-500/20 overflow-hidden shrink-0 bg-[#090d16]">
-                  <BrandIcon alt="9jacash App Icon" className="w-full h-full object-cover" />
+                  <BrandIcon alt="Nex-PlayNG App Icon" className="w-full h-full object-cover" />
                 </div>
                 <div>
                   <h3 className="font-extrabold text-base text-white leading-tight">
-                    Install 9jacash App
+                    Install Nex-PlayNG App
                   </h3>
                   <p className="text-[11px] text-amber-400 font-semibold flex items-center gap-1 mt-0.5">
                     <CheckCircle2 className="w-3 h-3" />
@@ -77,7 +77,7 @@ export const PWAInstallButton: React.FC = () => {
               /* iOS (iPhone / iPad) Instructions ONLY on Apple devices */
               <div className="space-y-3">
                 <p className="text-xs text-stone-300 leading-relaxed">
-                  Add <strong className="text-white">9jacash</strong> to your iPhone or iPad home screen:
+                  Add <strong className="text-white">Nex-PlayNG</strong> to your iPhone or iPad home screen:
                 </p>
                 <ol className="list-decimal list-inside space-y-2 text-xs text-stone-300 bg-[#181b24] border border-stone-800 rounded-2xl p-3.5">
                   <li>
@@ -111,7 +111,7 @@ export const PWAInstallButton: React.FC = () => {
                 ) : isAndroid && isInAppBrowser ? (
                   <div className="space-y-3">
                     <p className="text-xs text-stone-300 leading-relaxed">
-                      Tap below to launch <strong className="text-amber-400">Google Chrome</strong> and install the <strong className="text-white">9jacash App</strong> directly onto your Android device:
+                      Tap below to launch <strong className="text-amber-400">Google Chrome</strong> and install the <strong className="text-white">Nex-PlayNG App</strong> directly onto your Android device:
                     </p>
                     <button
                       type="button"
@@ -128,7 +128,7 @@ export const PWAInstallButton: React.FC = () => {
                 ) : (
                   <div className="space-y-2.5">
                     <p className="text-xs text-stone-300 leading-relaxed">
-                      To finish installing the <strong className="text-white">9jacash App</strong> onto your Android phone home screen:
+                      To finish installing the <strong className="text-white">Nex-PlayNG App</strong> onto your Android phone home screen:
                     </p>
                     <ol className="space-y-2.5 text-xs text-stone-200 bg-[#181b24] border border-stone-800 rounded-2xl p-3.5">
                       <li className="flex items-start gap-2.5">
@@ -152,7 +152,7 @@ export const PWAInstallButton: React.FC = () => {
                           3
                         </span>
                         <span>
-                          Tap <strong className="text-amber-400">Install</strong> to add the 9jacash icon to your phone.
+                          Tap <strong className="text-amber-400">Install</strong> to add the Nex-PlayNG icon to your phone.
                         </span>
                       </li>
                     </ol>

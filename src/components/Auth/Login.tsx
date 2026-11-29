@@ -64,10 +64,10 @@ export const Login: React.FC<LoginProps> = ({ onSwitchToRegister }) => {
               ? 'border-amber-400 shadow-amber-500/15'
               : 'border-amber-500/50 shadow-amber-500/20'
           }`}>
-            <BrandIcon alt="9jacash" className="w-full h-full object-cover" />
+            <BrandIcon alt="Nex-PlayNG" className="w-full h-full object-cover" />
           </div>
           <h1 className={`text-2xl font-extrabold tracking-tight flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            9ja<span className="text-amber-500">cash</span>
+            Nex-PlayNG
           </h1>
           <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>Your goals. Our priority.</p>
         </div>
