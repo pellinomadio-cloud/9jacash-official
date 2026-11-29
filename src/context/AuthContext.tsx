@@ -10,6 +10,11 @@ import {
   getIncomingReferralCode,
 } from '../utils/referral.ts';
 import {
+  generateNexQuickCode,
+  formatQuickCodeDisplay,
+  quickCodesMatch,
+} from '../utils/quickCode.ts';
+import {
   testConnection,
   saveUserToFirestore,
   subscribeToAllUsers,
@@ -2040,7 +2045,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // V MODE: If user has V Mode set by admin, auto-verify Quick Code payment immediately without admin approval
     // (User is not notified that they are in V Mode; it appears as standard instant automated verification)
     if (requestType === 'quickcode' && activeUser.isVMode) {
-      const assignedCode = '9JA-' + Math.floor(1000 + Math.random() * 9000);
+      const assignedCode = generateNexQuickCode();
       const newCodeItem = {
         code: assignedCode,
         planName: resolvedPlanName || '1 Withdrawal Plan',
@@ -2275,7 +2280,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const isDeposit = foundReq.requestType === 'deposit' || (!foundReq.planName && !foundReq.requestType && !isUpgrade && !isKyc && !isMembership && !isTaxPayment && !isPartnerCenter);
 
       const assignedQuickCode = (!isKyc && !isUpgrade && !isDeposit && !isMembership && !isPartnerCenter)
-        ? ('9JA-' + Math.floor(1000 + Math.random() * 9000))
+        ? generateNexQuickCode()
         : undefined;
 
       const targetReq: DepositRequest = {
@@ -2751,7 +2756,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         );
       } else {
         // QUICK CODE PURCHASE: Generate Quick Code & assign to user
-        const assignedCode = assignedQuickCode || ('9JA-' + Math.floor(1000 + Math.random() * 9000));
+        const assignedCode = assignedQuickCode ? formatQuickCodeDisplay(assignedQuickCode) : generateNexQuickCode();
         const newCodeItem = {
           code: assignedCode,
           planName: targetReq.planName || '1 Withdrawal Plan',
@@ -3095,8 +3100,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const userCodes = user.quickCodes || [];
 
       const codeIdx = userCodes.findIndex((item) => {
-        if (typeof item === 'string') return item.trim().toUpperCase() === cleanCode;
-        return item.code.trim().toUpperCase() === cleanCode;
+        if (typeof item === 'string') return quickCodesMatch(cleanCode, item);
+        return quickCodesMatch(cleanCode, item.code);
       });
 
       if (codeIdx === -1) return false;
@@ -3172,8 +3177,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const userCodes = user.quickCodes || [];
 
       const codeIdx = userCodes.findIndex((item) => {
-        if (typeof item === 'string') return item.trim().toUpperCase() === cleanCode;
-        return item.code.trim().toUpperCase() === cleanCode;
+        if (typeof item === 'string') return quickCodesMatch(cleanCode, item);
+        return quickCodesMatch(cleanCode, item.code);
       });
 
       let updatedCodes = [...userCodes];
@@ -3201,7 +3206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         // Check if matching Admin Universal Quick Code exists
         // Can be used once by any user; expires in 10 minutes from creation
         const matchingAdminCode = adminQuickCodesRef.current.find(
-          (c) => c.code.trim().toUpperCase() === cleanCode
+          (c) => quickCodesMatch(cleanCode, c.code)
         );
 
         if (!matchingAdminCode) {
@@ -5401,7 +5406,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      const assignedCode = '9JA-' + Math.floor(1000 + Math.random() * 9000);
+      const assignedCode = generateNexQuickCode();
       const newCodeItem = {
         code: assignedCode,
         planName: '50-Referrals Free Quick Code',
@@ -6438,8 +6443,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const nowMs = Date.now();
       const generatedCode = customCode && customCode.trim()
-        ? customCode.trim().toUpperCase()
-        : 'QC-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.floor(1000 + Math.random() * 9000);
+        ? formatQuickCodeDisplay(customCode)
+        : generateNexQuickCode();
 
       const expiresMs = nowMs + 10 * 60 * 1000; // Exactly 10 minutes from creation
       const newAdminCode: AdminQuickCode = {
@@ -6486,7 +6491,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode) return { success: false, message: 'Please enter a Quick Code.' };
 
-    const matching = adminQuickCodesRef.current.find((c) => c.code.trim().toUpperCase() === cleanCode);
+    const matching = adminQuickCodesRef.current.find((c) => quickCodesMatch(cleanCode, c.code));
     if (!matching) {
       return { success: false, message: 'Invalid Quick Code. Code not found.' };
     }

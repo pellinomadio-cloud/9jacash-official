@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import { DepositRequest } from '../../types/index.ts';
+import { formatQuickCodeDisplay } from '../../utils/quickCode.ts';
 import {
   ArrowLeft,
   Hash,
@@ -197,7 +198,10 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
       setStep('success');
 
       // Send device notification: Quick Code is successfully purchased
-      sendCodePurchasedDeviceNotification(req.generatedCode, selectedPlan?.name).catch(console.warn);
+      sendCodePurchasedDeviceNotification(
+        req.generatedCode ? formatQuickCodeDisplay(req.generatedCode) : undefined,
+        selectedPlan?.name
+      ).catch(console.warn);
     }, 1000);
   };
 
@@ -388,7 +392,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                   <div className="space-y-2">
                     {user.quickCodes.map((item, idx) => {
                       const isStr = typeof item === 'string';
-                      const code = isStr ? item : item.code;
+                      const code = formatQuickCodeDisplay(isStr ? item : item.code);
                       const planName = isStr ? 'Quick Code' : item.planName;
                       const left = isStr ? 1 : item.withdrawalsLeft;
                       const isUnlimited = !isStr && (item.withdrawalsLeft >= 999 || item.planName?.toLowerCase().includes('unlimited'));
@@ -989,11 +993,11 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                   </span>
                   <div className="flex items-center justify-center gap-2">
                     <span className="font-mono text-2xl sm:text-3xl font-black text-amber-500 tracking-wider">
-                      {completedReq.generatedCode}
+                      {formatQuickCodeDisplay(completedReq.generatedCode)}
                     </span>
                     <button
                       type="button"
-                      onClick={() => copyToClipboard(completedReq.generatedCode!, 'succ_qc')}
+                      onClick={() => copyToClipboard(formatQuickCodeDisplay(completedReq.generatedCode), 'succ_qc')}
                       className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors shadow-md active:scale-95"
                       title="Copy Quick Code"
                     >

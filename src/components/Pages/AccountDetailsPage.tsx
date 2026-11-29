@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { ArrowLeft, User, Copy, Check, Share2, ShieldCheck, Award, Edit2, Lock, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { formatQuickCodeDisplay } from '../../utils/quickCode.ts';
 
 interface AccountDetailsPageProps {
   onBack: () => void;
@@ -242,7 +243,7 @@ export const AccountDetailsPage: React.FC<AccountDetailsPageProps> = ({ onBack, 
               <div className="space-y-2 pt-1">
                 {user.quickCodes.map((item, idx) => {
                   const isStr = typeof item === 'string';
-                  const code = isStr ? item : item.code;
+                  const code = formatQuickCodeDisplay(isStr ? item : item.code);
                   const planName = isStr ? 'Quick Code' : item.planName;
                   const withdrawalsLeft = isStr ? 1 : item.withdrawalsLeft;
 

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { BankVerificationWidget } from '../Common/BankVerificationWidget.tsx';
 import { BankAppIcon } from '../Common/BankAppIcon.tsx';
+import { formatQuickCodeDisplay } from '../../utils/quickCode.ts';
 import { sendWithdrawalDeviceNotification } from '../../utils/deviceNotifications.ts';
 import { useTheme } from '../../context/ThemeContext.tsx';
 
@@ -60,17 +61,17 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
     ? user.quickCodes
         .map((item) => {
           if (typeof item === 'string' && item.trim()) {
-            return { code: item.trim(), withdrawalsLeft: 1 };
+            return { code: formatQuickCodeDisplay(item), withdrawalsLeft: 1 };
           }
           if (item && typeof item === 'object' && typeof item.code === 'string' && item.code.trim()) {
             return {
-              code: item.code.trim(),
+              code: formatQuickCodeDisplay(item.code),
               withdrawalsLeft: Number(item.withdrawalsLeft) || 1,
             };
           }
           return null;
         })
-        .filter((x): x is { code: string; withdrawalsLeft: number } => Boolean(x))
+        .filter((x): x is { code: string; withdrawalsLeft: number } => Boolean(x && x.code))
     : [];
 
   const safeUserBalance = Number.isFinite(Number(user?.balance)) ? Number(user?.balance) : 0;
@@ -599,7 +600,7 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
               <Hash className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-500" />
               <input
                 type="text"
-                placeholder="Enter Quick Code"
+                placeholder="Enter Quick Code (e.g. NEX-8203)"
                 value={quickCode}
                 onChange={(e) => setQuickCode(e.target.value)}
                 className={`w-full pl-10 pr-4 py-3 rounded-xl text-sm font-bold tracking-widest focus:outline-none border ${

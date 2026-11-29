@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { AdminQuickCode } from '../../types/index.ts';
+import { generateNexQuickCode } from '../../utils/quickCode.ts';
 import {
   ArrowLeft,
   Zap,
@@ -69,8 +70,7 @@ export const AdminQuickCodePage: React.FC<AdminQuickCodePageProps> = ({ onBack }
 
   // Generate a random suggestion
   const generateRandomCodeSuggestion = () => {
-    const num = Math.floor(10000 + Math.random() * 90000);
-    return `QC-9JA-${num}`;
+    return generateNexQuickCode();
   };
 
   // Prepopulate random suggestion on mount
@@ -287,7 +287,7 @@ export const AdminQuickCodePage: React.FC<AdminQuickCodePageProps> = ({ onBack }
                   type="text"
                   value={customCode}
                   onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. QC-9JA-84920"
+                  placeholder="e.g. NEX-8203"
                   className="w-full pl-10 pr-3 py-2.5 bg-[#1b1c24] border border-stone-700 rounded-xl text-white font-mono font-bold tracking-wider text-sm focus:border-amber-500 focus:outline-none"
                   required
                 />

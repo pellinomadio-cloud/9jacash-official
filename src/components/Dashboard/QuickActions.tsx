@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Users, CreditCard, Hash, Copy, Check, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
+import { formatQuickCodeDisplay } from '../../utils/quickCode.ts';
 
 interface QuickActionsProps {
   onActionClick: (action: 'earn' | 'community' | 'withdraw' | 'quickcode' | 'deposit') => void;
@@ -17,24 +18,24 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onActionClick }) => 
     (r) => r && r.userId === user?.id && r.requestType === 'quickcode' && r.status === 'pending'
   );
 
-  // Normalize active quick codes safely
+  // Normalize active quick codes safely and format with NEX- prefix
   const activeQuickCodes: { code: string; planName: string; withdrawalsLeft: number }[] = (
     Array.isArray(user?.quickCodes) ? user.quickCodes : []
   )
     .map((item) => {
       if (typeof item === 'string' && item.trim()) {
-        return { code: item.trim(), planName: 'Quick Code', withdrawalsLeft: 1 };
+        return { code: formatQuickCodeDisplay(item), planName: 'Quick Code', withdrawalsLeft: 1 };
       }
       if (item && typeof item === 'object' && typeof item.code === 'string' && item.code.trim()) {
         return {
-          code: item.code.trim(),
+          code: formatQuickCodeDisplay(item.code),
           planName: item.planName || 'Quick Code',
           withdrawalsLeft: Number(item.withdrawalsLeft) || 1,
         };
       }
       return null;
     })
-    .filter((x): x is { code: string; planName: string; withdrawalsLeft: number } => Boolean(x));
+    .filter((x): x is { code: string; planName: string; withdrawalsLeft: number } => Boolean(x && x.code));
 
   const primaryCode = activeQuickCodes.length > 0 ? activeQuickCodes[0] : null;
 
@@ -208,35 +209,14 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onActionClick }) => 
                 )}
               </button>
 
-              {/* Directly under Dashboard Quick Code button: Show Code & Small Copy Button or Pending Status */}
-              {isQuickCode && primaryCode && (
-                <div className="mt-1.5 w-full max-w-[96px] p-1 rounded-xl bg-amber-500/10 border border-amber-500/40 flex flex-col items-center text-center shadow-sm">
-                  <span className="font-extrabold text-[10px] sm:text-[11px] text-amber-400 tracking-wider break-all">
-                    {primaryCode.code}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => handleCopy(primaryCode.code, e)}
-                    className="mt-1 px-1.5 py-0.5 w-full rounded-md bg-amber-400 hover:bg-amber-300 text-black font-bold text-[9px] flex items-center justify-center gap-1 transition-all cursor-pointer shadow-sm active:scale-95"
-                    title="Copy Quick Code"
-                  >
-                    {copiedCode === primaryCode.code ? (
-                      <>
-                        <Check className="w-2.5 h-2.5 text-black stroke-[3]" />
-                        <span>Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-2.5 h-2.5 stroke-[2.5]" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-
               {isQuickCode && !primaryCode && hasPendingQuickCode && (
-                <div className="mt-1.5 w-full max-w-[96px] py-1 px-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[9px] font-bold text-center">
+                <div
+                  className={`mt-1.5 w-full max-w-[96px] py-1 px-1.5 rounded-lg text-[9px] font-bold text-center border ${
+                    isLight
+                      ? 'bg-amber-50 border-amber-200 text-amber-700'
+                      : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                  }`}
+                >
                   Reviewing...
                 </div>
               )}
@@ -245,63 +225,209 @@ export const QuickActions: React.FC<QuickActionsProps> = ({ onActionClick }) => 
         })}
       </div>
 
-      {/* Prominent Active Quick Code Notification Card if any active quick codes exist */}
-      {activeQuickCodes.length > 0 && (
-        <div className="mt-1 p-3 rounded-2xl bg-gradient-to-r from-[#181a22] via-[#1f1d19] to-[#16171d] border border-amber-500/40 shadow-lg shadow-black/40 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-xs font-bold text-amber-400 uppercase tracking-wide">
-                Approved Quick Code Ready
+      {/* Purchased Quick Code Pass — Clean, Unique & Basic */}
+      {primaryCode && (() => {
+        const isUnlimited =
+          primaryCode.withdrawalsLeft >= 999 ||
+          primaryCode.planName.toLowerCase().includes('unlimited');
+        const usesLabel = isUnlimited
+          ? 'Unlimited uses'
+          : `${primaryCode.withdrawalsLeft} ${primaryCode.withdrawalsLeft === 1 ? 'withdrawal' : 'withdrawals'} left`;
+        const codeParts = primaryCode.code.includes('-')
+          ? primaryCode.code.split(/-(.+)/)
+          : null;
+
+        return (
+          <div
+            className={`relative mt-2 rounded-2xl border overflow-hidden transition-colors ${
+              isLight
+                ? 'bg-white border-slate-200/90 text-slate-900 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)]'
+                : 'bg-[#13141a] border-stone-800/90 text-white shadow-lg shadow-black/35'
+            }`}
+          >
+            {/* Top quiet metadata strip */}
+            <div className="px-4 pt-3 pb-2.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-medium">
+                <span className={isLight ? 'text-slate-900 font-semibold' : 'text-stone-100 font-semibold'}>
+                  Quick Code
+                </span>
+                <span className={isLight ? 'text-slate-300' : 'text-stone-600'}>·</span>
+                <span className={`truncate ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
+                  {primaryCode.planName}
+                </span>
+              </div>
+              <span
+                className={`text-[11px] font-semibold whitespace-nowrap ${
+                  isLight ? 'text-emerald-600' : 'text-emerald-400'
+                }`}
+              >
+                {usesLabel}
               </span>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20 font-semibold">
-              {activeQuickCodes[0].withdrawalsLeft} withdrawal{activeQuickCodes[0].withdrawalsLeft > 1 ? 's' : ''} left
-            </span>
-          </div>
 
-          <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-[#111217] border border-stone-800">
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-white text-sm sm:text-base tracking-widest px-2 py-0.5 bg-[#1b1c24] rounded-lg border border-stone-700">
-                {activeQuickCodes[0].code}
-              </span>
-              <span className="text-[11px] text-stone-400 hidden sm:inline">
-                {activeQuickCodes[0].planName}
-              </span>
+            {/* Ticket perforation hairline with side notches */}
+            <div className="relative flex items-center">
+              <span
+                aria-hidden="true"
+                className={`-ml-1.5 w-3 h-3 rounded-full border flex-shrink-0 ${
+                  isLight
+                    ? 'bg-[#f8fafc] border-slate-200/90'
+                    : 'bg-[#0a0a0c] border-stone-800/90'
+                }`}
+              />
+              <div
+                className={`flex-1 border-t border-dashed mx-1.5 ${
+                  isLight ? 'border-slate-200' : 'border-stone-800'
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                className={`-mr-1.5 w-3 h-3 rounded-full border flex-shrink-0 ${
+                  isLight
+                    ? 'bg-[#f8fafc] border-slate-200/90'
+                    : 'bg-[#0a0a0c] border-stone-800/90'
+                }`}
+              />
             </div>
 
-            <div className="flex items-center gap-1.5">
+            {/* Hero code + basic actions */}
+            <div className="px-4 py-3 flex items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={(e) => handleCopy(activeQuickCodes[0].code, e)}
-                className="py-1.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm active:scale-95"
+                onClick={(e) => handleCopy(primaryCode.code, e)}
+                className="text-left group cursor-pointer focus:outline-none min-w-0"
+                title="Tap to copy Quick Code"
               >
-                {copiedCode === activeQuickCodes[0].code ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                    <span>Copied!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Code</span>
-                  </>
-                )}
+                <div className="font-mono tabular-nums text-[22px] sm:text-2xl font-bold tracking-[0.12em] leading-none flex items-baseline">
+                  {codeParts && codeParts.length >= 2 ? (
+                    <>
+                      <span className={isLight ? 'text-amber-600' : 'text-amber-400'}>
+                        {codeParts[0]}
+                      </span>
+                      <span className={isLight ? 'text-slate-300 mx-0.5' : 'text-stone-600 mx-0.5'}>
+                        -
+                      </span>
+                      <span className={isLight ? 'text-slate-950' : 'text-white'}>
+                        {codeParts[1]}
+                      </span>
+                    </>
+                  ) : (
+                    <span className={isLight ? 'text-slate-950' : 'text-white'}>
+                      {primaryCode.code}
+                    </span>
+                  )}
+                </div>
+                <span
+                  className={`block mt-1 text-[10px] ${
+                    isLight ? 'text-slate-400' : 'text-stone-500'
+                  }`}
+                >
+                  {copiedCode === primaryCode.code ? 'Copied to clipboard' : 'Tap code to copy'}
+                </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => onActionClick('withdraw')}
-                className="py-1.5 px-2.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-white font-medium text-xs flex items-center gap-1 transition-colors cursor-pointer"
-                title="Use code in Withdrawal"
-              >
-                <span>Withdraw</span>
-                <ArrowRight className="w-3 h-3 text-amber-400" />
-              </button>
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => handleCopy(primaryCode.code, e)}
+                  className={`h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95 whitespace-nowrap ${
+                    copiedCode === primaryCode.code
+                      ? 'bg-emerald-600 text-white'
+                      : isLight
+                      ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                      : 'bg-white hover:bg-stone-200 text-black'
+                  }`}
+                >
+                  {copiedCode === primaryCode.code ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onActionClick('withdraw')}
+                  className={`h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer active:scale-95 whitespace-nowrap ${
+                    isLight
+                      ? 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                      : 'bg-stone-800/90 hover:bg-stone-700 text-stone-100'
+                  }`}
+                  title="Use code for withdrawal"
+                >
+                  <span>Withdraw</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
+
+            {/* Extra purchased codes if user owns more than one */}
+            {activeQuickCodes.length > 1 && (
+              <div
+                className={`px-4 py-2.5 border-t space-y-2 ${
+                  isLight ? 'border-slate-100 bg-slate-50/60' : 'border-stone-800/70 bg-black/20'
+                }`}
+              >
+                {activeQuickCodes.slice(1).map((extra, idx) => {
+                  const extraUnlimited =
+                    extra.withdrawalsLeft >= 999 ||
+                    extra.planName.toLowerCase().includes('unlimited');
+                  return (
+                    <div
+                      key={`${extra.code}_${idx}`}
+                      className="flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`font-mono tabular-nums font-bold tracking-[0.1em] ${
+                            isLight ? 'text-slate-800' : 'text-stone-200'
+                          }`}
+                        >
+                          {extra.code}
+                        </span>
+                        <span className={`text-[11px] ${isLight ? 'text-slate-400' : 'text-stone-500'}`}>
+                          · {extraUnlimited ? 'Unlimited' : `${extra.withdrawalsLeft} left`}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => handleCopy(extra.code, e)}
+                        className={`text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors ${
+                          copiedCode === extra.code
+                            ? isLight
+                              ? 'text-emerald-600'
+                              : 'text-emerald-400'
+                            : isLight
+                            ? 'text-slate-600 hover:text-slate-900'
+                            : 'text-stone-400 hover:text-white'
+                        }`}
+                      >
+                        {copiedCode === extra.code ? (
+                          <>
+                            <Check className="w-3 h-3" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };
