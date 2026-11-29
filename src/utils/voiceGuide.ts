@@ -1,18 +1,19 @@
 /**
  * Voice Guide Utility for Nex-PlayNG Quick Code Purchase.
- * 
+ *
  * Plays a clear female voice explaining that Nex-PlayNG is legit,
  * advising against using OPay/PalmPay, and instructing users to use
  * Moniepoint, POS, or other commercial banks.
- * 
- * Works reliably across all browsers, mobile devices, and after deployment:
- * 1. Primary: Bundled pre-rendered high-quality female audio (/audio/quickcode-voice-guide.mp3)
- * 2. Secondary: Bundled WAV audio fallback (/audio/quickcode-voice-guide.wav)
- * 3. Tertiary: Native Web SpeechSynthesis API with preferred female voice
+ *
+ * Uses live SpeechSynthesis with the best available natural female voice so
+ * the spoken instructions always stay in sync with Nex-PlayNG branding.
  */
 
 export const VOICE_GUIDE_TEXT =
   "Hello! Welcome to Nex-PlayNG. Please listen carefully: Nex-PlayNG is 100% legit, verified, and trusted. When paying for your Quick Code, please do NOT use OPay or PalmPay. Instead, make your payment using Moniepoint, a POS machine, or any other commercial bank like Zenith Bank, Access Bank, or GTBank. This ensures your payment is confirmed quickly and your Quick Code is issued immediately. Thank you!";
+
+const VOICE_GUIDE_SPEECH_TEXT =
+  "Hello! Welcome to Nex-Play N G. Please listen carefully: Nex-Play N G is 100 percent legit, verified, and trusted. When paying for your Quick Code, please do NOT use OPay or PalmPay. Instead, make your payment using Moniepoint, a POS machine, or any other commercial bank like Zenith Bank, Access Bank, or G T Bank. This ensures your payment is confirmed quickly and your Quick Code is issued immediately. Thank you!";
 
 export interface VoiceGuideState {
   isPlaying: boolean;
@@ -24,118 +25,15 @@ export interface VoiceGuideState {
 type StateListener = (state: VoiceGuideState) => void;
 
 class VoiceGuideManager {
-  private audioElement: HTMLAudioElement | null = null;
   private isPlaying = false;
   private currentTime = 0;
-  private duration = 32.2;
+  private duration = 26;
   private hasPlayedOnce = false;
   private listeners: Set<StateListener> = new Set();
-  private isUnlocked = false;
   private speechUtterance: SpeechSynthesisUtterance | null = null;
-  private usingSpeechSynthesis = false;
-
-  constructor() {
-    if (typeof window !== 'undefined') {
-      this.initAudio();
-      this.setupUnlockListeners();
-    }
-  }
-
-  private getAudioUrl(filename: string): string {
-    if (typeof window === 'undefined') return `/audio/${filename}`;
-    try {
-      return new URL(`/audio/${filename}`, window.location.origin).href;
-    } catch {
-      return `/audio/${filename}`;
-    }
-  }
-
-  private initAudio() {
-    if (typeof window === 'undefined') return;
-
-    try {
-      if (!this.audioElement) {
-        this.audioElement = new Audio();
-        this.audioElement.preload = 'auto';
-        this.audioElement.src = this.getAudioUrl('quickcode-voice-guide.mp3');
-
-        this.audioElement.addEventListener('play', () => {
-          this.isPlaying = true;
-          this.hasPlayedOnce = true;
-          this.notify();
-        });
-
-        this.audioElement.addEventListener('pause', () => {
-          this.isPlaying = false;
-          this.notify();
-        });
-
-        this.audioElement.addEventListener('ended', () => {
-          this.isPlaying = false;
-          this.currentTime = 0;
-          this.notify();
-        });
-
-        this.audioElement.addEventListener('timeupdate', () => {
-          if (this.audioElement) {
-            this.currentTime = this.audioElement.currentTime;
-            if (this.audioElement.duration && !isNaN(this.audioElement.duration)) {
-              this.duration = this.audioElement.duration;
-            }
-            this.notify();
-          }
-        });
-
-        this.audioElement.addEventListener('loadedmetadata', () => {
-          if (this.audioElement && this.audioElement.duration && !isNaN(this.audioElement.duration)) {
-            this.duration = this.audioElement.duration;
-            this.notify();
-          }
-        });
-
-        this.audioElement.addEventListener('error', () => {
-          console.warn('VoiceGuide: MP3 failed, trying WAV fallback...');
-          if (this.audioElement && !this.audioElement.src.endsWith('.wav')) {
-            this.audioElement.src = this.getAudioUrl('quickcode-voice-guide.wav');
-            this.audioElement.load();
-            if (this.isPlaying) {
-              this.audioElement.play().catch(() => {
-                this.fallbackToSpeech();
-              });
-            }
-          } else {
-            if (this.isPlaying) {
-              this.fallbackToSpeech();
-            }
-          }
-        });
-      }
-    } catch (e) {
-      console.warn('VoiceGuide: audio init error', e);
-    }
-  }
-
-  private setupUnlockListeners() {
-    if (typeof window === 'undefined') return;
-
-    const unlock = () => {
-      if (this.isUnlocked) return;
-      this.isUnlocked = true;
-
-      // Prime the audio element on first interaction
-      if (this.audioElement) {
-        this.audioElement.load();
-      }
-
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('touchstart', unlock);
-      window.removeEventListener('click', unlock);
-    };
-
-    window.addEventListener('pointerdown', unlock, { passive: true, once: true });
-    window.addEventListener('touchstart', unlock, { passive: true, once: true });
-    window.addEventListener('click', unlock, { passive: true, once: true });
-  }
+  private voicesTimer: ReturnType<typeof setTimeout> | null = null;
+  private gestureCleanup: (() => void) | null = null;
+  private playSessionId = 0;
 
   private notify() {
     const state: VoiceGuideState = {
@@ -175,69 +73,134 @@ class VoiceGuideManager {
     };
   }
 
+  private clearPendingTimers() {
+    if (this.voicesTimer) {
+      clearTimeout(this.voicesTimer);
+      this.voicesTimer = null;
+    }
+    if (this.gestureCleanup) {
+      try {
+        this.gestureCleanup();
+      } catch {
+        // Ignore
+      }
+      this.gestureCleanup = null;
+    }
+  }
+
   public async play(): Promise<void> {
-    if (typeof window === 'undefined') return;
-
-    this.stop();
-    this.usingSpeechSynthesis = false;
-
-    if (!this.audioElement) {
-      this.initAudio();
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.isPlaying = false;
+      this.notify();
+      return;
     }
 
-    if (this.audioElement) {
+    this.stop();
+    const sessionId = ++this.playSessionId;
+    let hasStarted = false;
+
+    const executeSpeak = () => {
+      if (sessionId !== this.playSessionId) return;
       try {
-        this.audioElement.currentTime = 0;
-        const playPromise = this.audioElement.play();
-        if (playPromise !== undefined) {
-          await playPromise;
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(VOICE_GUIDE_SPEECH_TEXT);
+        utterance.rate = 0.94;
+        utterance.pitch = 1.08;
+        utterance.volume = 1.0;
+
+        const voice = getPreferredFemaleVoice();
+        if (voice) {
+          utterance.voice = voice;
+        }
+
+        utterance.onstart = () => {
+          if (sessionId !== this.playSessionId) return;
+          hasStarted = true;
           this.isPlaying = true;
           this.hasPlayedOnce = true;
           this.notify();
-          return;
-        }
-      } catch (err) {
-        console.warn('VoiceGuide: Audio file playback blocked or failed, attempting WAV fallback or SpeechSynthesis', err);
-        // Try WAV fallback before Speech
-        if (this.audioElement && !this.audioElement.src.endsWith('.wav')) {
-          try {
-            this.audioElement.src = this.getAudioUrl('quickcode-voice-guide.wav');
-            this.audioElement.currentTime = 0;
-            await this.audioElement.play();
-            this.isPlaying = true;
-            this.hasPlayedOnce = true;
-            this.notify();
-            return;
-          } catch (wavErr) {
-            console.warn('VoiceGuide: WAV fallback also blocked, using SpeechSynthesis', wavErr);
-          }
+        };
+
+        utterance.onend = () => {
+          if (sessionId !== this.playSessionId) return;
+          this.isPlaying = false;
+          this.currentTime = 0;
+          this.speechUtterance = null;
+          this.clearPendingTimers();
+          this.notify();
+        };
+
+        utterance.onerror = () => {
+          if (sessionId !== this.playSessionId) return;
+          this.isPlaying = false;
+          this.speechUtterance = null;
+          this.notify();
+        };
+
+        this.speechUtterance = utterance;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {
+        console.warn('VoiceGuide: Speech synthesis error', e);
+        if (sessionId === this.playSessionId) {
+          this.isPlaying = false;
+          this.notify();
         }
       }
-    }
+    };
 
-    // Tertiary Fallback: Web Speech API
-    this.fallbackToSpeech();
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length > 0) {
+        executeSpeak();
+      } else {
+        const handleVoicesChanged = () => {
+          window.speechSynthesis.removeEventListener('voiceschanged', handleVoicesChanged);
+          if (this.voicesTimer) {
+            clearTimeout(this.voicesTimer);
+            this.voicesTimer = null;
+          }
+          executeSpeak();
+        };
+        window.speechSynthesis.addEventListener('voiceschanged', handleVoicesChanged);
+        this.voicesTimer = setTimeout(() => {
+          window.speechSynthesis.removeEventListener('voiceschanged', handleVoicesChanged);
+          this.voicesTimer = null;
+          executeSpeak();
+        }, 350);
+      }
+
+      // If browser defers auto-speech until gesture, start cleanly on first tap
+      const handleGestureUnlock = () => {
+        if (this.gestureCleanup) {
+          this.gestureCleanup();
+          this.gestureCleanup = null;
+        }
+        if (sessionId === this.playSessionId && !hasStarted && !window.speechSynthesis.speaking) {
+          executeSpeak();
+        }
+      };
+
+      const removeListeners = () => {
+        window.removeEventListener('pointerdown', handleGestureUnlock);
+        window.removeEventListener('touchstart', handleGestureUnlock);
+        window.removeEventListener('click', handleGestureUnlock);
+      };
+
+      window.addEventListener('pointerdown', handleGestureUnlock, { passive: true, once: true });
+      window.addEventListener('touchstart', handleGestureUnlock, { passive: true, once: true });
+      window.addEventListener('click', handleGestureUnlock, { passive: true, once: true });
+      this.gestureCleanup = removeListeners;
+    } catch (e) {
+      console.warn('VoiceGuide: playback error', e);
+      this.isPlaying = false;
+      this.notify();
+    }
   }
 
   public pause(): void {
-    if (this.audioElement && !this.usingSpeechSynthesis) {
-      try {
-        this.audioElement.pause();
-      } catch {
-        // Ignore
-      }
-    }
-
-    if (this.usingSpeechSynthesis && typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.pause();
-      } catch {
-        // Ignore
-      }
-    }
-
-    this.isPlaying = false;
-    this.notify();
+    // Cancel speech cleanly so mobile Safari/Chrome don't get stuck in a broken paused state
+    this.stop();
   }
 
   public replay(): void {
@@ -253,14 +216,9 @@ class VoiceGuideManager {
   }
 
   public stop(): void {
-    if (this.audioElement) {
-      try {
-        this.audioElement.pause();
-        this.audioElement.currentTime = 0;
-      } catch {
-        // Ignore
-      }
-    }
+    this.playSessionId++;
+    this.clearPendingTimers();
+    this.speechUtterance = null;
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
@@ -272,83 +230,7 @@ class VoiceGuideManager {
 
     this.isPlaying = false;
     this.currentTime = 0;
-    this.usingSpeechSynthesis = false;
     this.notify();
-  }
-
-  private fallbackToSpeech() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      this.isPlaying = false;
-      this.notify();
-      return;
-    }
-
-    try {
-      this.usingSpeechSynthesis = true;
-      window.speechSynthesis.cancel();
-
-      const utterance = new SpeechSynthesisUtterance(VOICE_GUIDE_TEXT);
-      utterance.rate = 0.92;
-      utterance.pitch = 1.05;
-
-      const pickFemaleVoice = () => {
-        const voices = window.speechSynthesis.getVoices();
-        return (
-          voices.find((v) => {
-            const name = (v.name || '').toLowerCase();
-            return (
-              (name.includes('female') ||
-                name.includes('kore') ||
-                name.includes('zira') ||
-                name.includes('samantha') ||
-                name.includes('karen') ||
-                name.includes('victoria') ||
-                name.includes('serena') ||
-                name.includes('google uk english female') ||
-                name.includes('natural')) &&
-              v.lang.startsWith('en')
-            );
-          }) || voices.find((v) => v.lang.startsWith('en'))
-        );
-      };
-
-      const voice = pickFemaleVoice();
-      if (voice) {
-        utterance.voice = voice;
-      } else {
-        window.speechSynthesis.onvoiceschanged = () => {
-          const v = pickFemaleVoice();
-          if (v) utterance.voice = v;
-        };
-      }
-
-      utterance.onstart = () => {
-        this.isPlaying = true;
-        this.hasPlayedOnce = true;
-        this.notify();
-      };
-
-      utterance.onend = () => {
-        this.isPlaying = false;
-        this.usingSpeechSynthesis = false;
-        this.currentTime = 0;
-        this.notify();
-      };
-
-      utterance.onerror = () => {
-        this.isPlaying = false;
-        this.usingSpeechSynthesis = false;
-        this.notify();
-      };
-
-      this.speechUtterance = utterance;
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {
-      console.warn('VoiceGuide: Speech synthesis error', e);
-      this.isPlaying = false;
-      this.usingSpeechSynthesis = false;
-      this.notify();
-    }
   }
 }
 
@@ -359,7 +241,7 @@ export const voiceGuide = new VoiceGuideManager();
 // --------------------------------------------------------------------
 
 export const NEW_USER_QUICKCODE_SPEECH_TEXT =
-  "Congratulations and welcome to Nex-PlayNG! Your account is ready for instant withdrawal! Please click the Buy Quick Code button on your dashboard and buy a Quick Code so you can withdraw your money immediately. All you need in making a withdrawal is a Quick Code! You can also click the Earn button anytime to earn even more money on the platform. Happy earning!";
+  "Congratulations and welcome to Nex-Play N G! Your account is ready for instant withdrawal! Please click the Buy Quick Code button on your dashboard and buy a Quick Code so you can withdraw your money immediately. All you need in making a withdrawal is a Quick Code! You can also click the Earn button anytime to earn even more money on the platform. Happy earning!";
 
 export const BUY_QUICKCODE_REMINDER_SPEECH_TEXT =
   "Buy your Quick Code and withdraw!";

@@ -143,8 +143,6 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
           'icon-badge.png',
           'sw-notifications.js',
-          'audio/quickcode-voice-guide.mp3',
-          'audio/quickcode-voice-guide.wav',
         ],
         manifest: {
           id: '/',
