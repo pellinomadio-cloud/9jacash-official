@@ -95,12 +95,12 @@ export const UpgradeTierPage: React.FC<UpgradeTierPageProps> = ({
     1: {
       title: 'Tier 1 Account',
       price: 0,
-      holdingLimit: 400000,
-      holdingLimitFormatted: '₦400,000',
+      holdingLimit: 800000,
+      holdingLimitFormatted: '₦800,000',
       badge: 'Starter Level',
       features: [
-        'Maximum wallet holding: ₦400,000',
-        'Earning page locked once ₦400,000 balance is reached',
+        'Maximum wallet holding: ₦800,000',
+        'Earning page locked once ₦800,000 balance is reached',
         'Standard bank transfers',
       ],
     },
@@ -260,8 +260,8 @@ export const UpgradeTierPage: React.FC<UpgradeTierPageProps> = ({
         </div>
       </div>
 
-      {/* Tier 1 400,000 Limit Notice if reached */}
-      {currentTier < 2 && (user?.balance || 0) >= 400000 && (
+      {/* Tier 1 800,000 Limit Notice if reached */}
+      {currentTier < 2 && (user?.balance || 0) >= 800000 && (
         <div
           className={`p-4 rounded-3xl border flex items-center justify-between animate-in fade-in ${
             isLight
@@ -275,7 +275,7 @@ export const UpgradeTierPage: React.FC<UpgradeTierPageProps> = ({
             </div>
             <div>
               <h4 className={`text-xs font-bold ${isLight ? 'text-amber-950' : 'text-amber-300'}`}>
-                Tier 1 Limit Reached (₦400,000)
+                Tier 1 Limit Reached (₦800,000)
               </h4>
               <p className={`text-[11px] ${isLight ? 'text-slate-600' : 'text-stone-300'}`}>
                 The earning page is currently locked. Upgrade to Tier 2 or Tier 3 to unlock all earning games &amp; expand holding limit!
@@ -360,7 +360,7 @@ export const UpgradeTierPage: React.FC<UpgradeTierPageProps> = ({
                 </span>
               </h3>
               <p className={`text-xs mt-1 ${isLight ? 'text-slate-600' : 'text-stone-400'}`}>
-                Balance Limit: <strong className="text-amber-600 dark:text-amber-400">{tierDetails[currentTier]?.holdingLimitFormatted || '₦400,000'}</strong>
+                Balance Limit: <strong className="text-amber-600 dark:text-amber-400">{tierDetails[currentTier]?.holdingLimitFormatted || '₦800,000'}</strong>
               </p>
             </div>
             <div

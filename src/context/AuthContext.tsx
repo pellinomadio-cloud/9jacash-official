@@ -73,7 +73,7 @@ import {
 import { validateEmailFormat, isGmailAddress } from '../utils/emailValidation.ts';
 
 export const TIER_LIMITS: Record<number, number> = {
-  1: 400000,    // ₦400,000 for Tier 1
+  1: 800000,    // ₦800,000 for Tier 1
   2: 2000000,   // ₦2,000,000 for Tier 2
   3: 5000000,   // ₦5,000,000 for Tier 3
 };

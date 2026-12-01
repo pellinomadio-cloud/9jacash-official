@@ -280,7 +280,7 @@ export const EarnPage: React.FC<EarnPageProps> = ({ onBack, onUpgradeTier }) => 
 
   const currentQ = quizDeck[currentQuizIndex % Math.max(1, quizDeck.length)] || quizDeck[0];
   const questionsLeftToday = Math.max(0, 50 - todayQuestionsAnswered);
-  const isTier1Locked = (user?.tier || 1) < 2 && (user?.balance || 0) >= 400000;
+  const isTier1Locked = (user?.tier || 1) < 2 && (user?.balance || 0) >= 800000;
 
   if (isTier1Locked) {
     return (
@@ -306,7 +306,7 @@ export const EarnPage: React.FC<EarnPageProps> = ({ onBack, onUpgradeTier }) => 
               Upgrade to Tier 2 <Crown className="w-4 h-4 text-amber-500" />
             </h1>
             <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-              Tier 1 Limit Reached (₦400,000) • Earning Page Locked
+              Tier 1 Limit Reached (₦800,000) • Earning Page Locked
             </p>
           </div>
         </div>
@@ -344,7 +344,7 @@ export const EarnPage: React.FC<EarnPageProps> = ({ onBack, onUpgradeTier }) => 
             </h2>
             <p className={`text-xs max-w-sm mx-auto leading-relaxed ${isLight ? 'text-slate-600' : 'text-stone-300'}`}>
               Your dashboard balance has hit{' '}
-              <strong className="text-amber-500 font-mono text-sm">{formatNaira(user?.balance || 400000)}</strong>. The
+              <strong className="text-amber-500 font-mono text-sm">{formatNaira(user?.balance || 800000)}</strong>. The
               earning page is locked until you upgrade to Tier 2.
             </p>
           </div>
@@ -361,10 +361,10 @@ export const EarnPage: React.FC<EarnPageProps> = ({ onBack, onUpgradeTier }) => 
               Current Dashboard Balance
             </span>
             <div className="text-2xl font-black text-amber-500 font-mono">
-              {formatNaira(user?.balance || 400000)}
+              {formatNaira(user?.balance || 800000)}
             </div>
             <span className={`text-[10px] font-semibold ${isLight ? 'text-amber-700' : 'text-amber-400/80'}`}>
-              Maximum Tier 1 Capacity Reached (₦400,000)
+              Maximum Tier 1 Capacity Reached (₦800,000)
             </span>
           </div>
 

@@ -11,8 +11,8 @@ export const CashbackBanner: React.FC<CashbackBannerProps> = ({ onLearnMore }) =
   const balance = user?.balance || 0;
   const currentTier = user?.tier || 1;
 
-  // Only show if user reached 400,000 limit on Tier 1
-  if (currentTier >= 2 || balance < 400000) {
+  // Only show if user reached 800,000 limit on Tier 1
+  if (currentTier >= 2 || balance < 800000) {
     return null;
   }
 
@@ -67,7 +67,7 @@ export const CashbackBanner: React.FC<CashbackBannerProps> = ({ onLearnMore }) =
           </h3>
 
           <p className="text-xs sm:text-sm text-stone-300 font-normal leading-relaxed">
-            Your balance reached ₦400,000. Upgrade to Tier 2 to unlock higher capacity and continue earning!
+            Your balance reached ₦800,000. Upgrade to Tier 2 to unlock higher capacity and continue earning!
           </p>
 
           <div className="pt-2">

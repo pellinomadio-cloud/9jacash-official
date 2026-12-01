@@ -76,8 +76,8 @@ Your goal is to guide users, resolve inquiries, and clearly explain how Nex-Play
 
 ### ACCOUNT TIERS, BALANCES & UPGRADE LIMITS:
 - **Tier 1 (Starter Level - Free by default)**:
-  - Wallet balance holding limit: **₦400,000**
-  - If a Tier 1 user reaches ₦400,000 and keeps earning, all additional earnings are automatically saved as **Pending Earnings** (they will not add to balance until they upgrade).
+  - Wallet balance holding limit: **₦800,000**
+  - If a Tier 1 user reaches ₦800,000 and keeps earning, all additional earnings are automatically saved as **Pending Earnings** (they will not add to balance until they upgrade).
 - **Tier 2 Account**:
   - Upgrade Fee: **₦4,500**
   - Wallet balance holding limit: **₦2,000,000 (2 Million Naira)**

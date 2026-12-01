@@ -153,8 +153,9 @@ interface CashoutTestimoniesPopupProps {
   isActive?: boolean;
 }
 
-const ONE_MINUTE_MS = 60 * 1000;
+const TEN_MINUTES_MS = 10 * 60 * 1000;
 const VISIBLE_DURATION_MS = 4000;
+let lastTestimonyShownAt = 0;
 
 export const CashoutTestimoniesPopup: React.FC<CashoutTestimoniesPopupProps> = ({
   isActive = true,
@@ -165,7 +166,7 @@ export const CashoutTestimoniesPopup: React.FC<CashoutTestimoniesPopupProps> = (
   );
   const [isVisible, setIsVisible] = useState<boolean>(false);
 
-  // Shows once every 1 minute (60,000ms), visible briefly for 4 seconds
+  // Shows once every 10 minutes (600,000ms), visible briefly for 4 seconds
   useEffect(() => {
     if (!isActive) {
       setIsVisible(false);
@@ -181,6 +182,7 @@ export const CashoutTestimoniesPopup: React.FC<CashoutTestimoniesPopupProps> = (
 
     const triggerPopup = () => {
       if (!isMounted) return;
+      lastTestimonyShownAt = Date.now();
       const category = categories[stepIndex % categories.length];
       stepIndex++;
       setCurrentTestimony(generateDynamicTestimony(category));
@@ -193,13 +195,19 @@ export const CashoutTestimoniesPopup: React.FC<CashoutTestimoniesPopupProps> = (
       }, VISIBLE_DURATION_MS);
     };
 
-    // Show initial testimony briefly on dashboard arrival, then strictly once every 1 minute
+    const elapsedSinceLast = lastTestimonyShownAt > 0 ? Date.now() - lastTestimonyShownAt : Infinity;
+    const initialDelay =
+      elapsedSinceLast >= TEN_MINUTES_MS
+        ? 1800
+        : Math.max(1800, TEN_MINUTES_MS - elapsedSinceLast);
+
+    // Respect the strict 10-minute cadence even if user switches tabs and returns
     const initialTimer = setTimeout(() => {
       triggerPopup();
       intervalTimer = setInterval(() => {
         triggerPopup();
-      }, ONE_MINUTE_MS);
-    }, 1800);
+      }, TEN_MINUTES_MS);
+    }, initialDelay);
 
     return () => {
       isMounted = false;

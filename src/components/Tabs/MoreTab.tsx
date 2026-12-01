@@ -163,7 +163,7 @@ export const MoreTab: React.FC<MoreTabProps> = ({
   };
 
   const currentTier = user?.tier || 1;
-  const isTier1LimitReached = currentTier < 2 && (user?.balance || 0) >= 400000;
+  const isTier1LimitReached = currentTier < 2 && (user?.balance || 0) >= TIER_LIMITS[1];
 
   const [sharePlatformTab, setSharePlatformTab] = useState<'whatsapp' | 'telegram'>('whatsapp');
 
@@ -312,7 +312,7 @@ export const MoreTab: React.FC<MoreTabProps> = ({
           </button>
         </div>
 
-        {/* Tier Status & Limit Notice if user reached Tier 1 ₦400,000 limit */}
+        {/* Tier Status & Limit Notice if user reached Tier 1 ₦800,000 limit */}
         {isTier1LimitReached && (
           <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2.5 animate-in fade-in">
             <div className="flex items-center justify-between text-xs">
@@ -320,7 +320,7 @@ export const MoreTab: React.FC<MoreTabProps> = ({
                 <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
                 <div>
                   <p className="font-bold text-amber-300">
-                    Tier 1 Limit Reached (₦400,000)
+                    Tier 1 Limit Reached (₦800,000)
                   </p>
                   <p className="text-[10px] text-stone-300">
                     Earning page locked. Upgrade to Tier 2 to expand wallet capacity to ₦2,000,000.
