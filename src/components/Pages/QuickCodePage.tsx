@@ -5,25 +5,21 @@ import { DepositRequest } from '../../types/index.ts';
 import { formatQuickCodeDisplay } from '../../utils/quickCode.ts';
 import {
   ArrowLeft,
-  Hash,
   Copy,
   Check,
-  ShieldCheck,
   CheckCircle2,
   Upload,
   ArrowRight,
+  ChevronRight,
   AlertTriangle,
   Clock,
   FileText,
   RefreshCw,
   X,
-  Sparkles,
   Info,
   Volume2,
   VolumeX,
   Headphones,
-  Zap,
-  Crown,
 } from 'lucide-react';
 
 import { PageTransitionLoader } from '../Common/PageTransitionLoader.tsx';
@@ -240,17 +236,17 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h1 className={`text-lg font-bold flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
-            Quick Code Service <Hash className="w-4 h-4 text-amber-500" />
+          <h1 className={`text-lg font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+            {step === 'select' && !pendingQuickCodeReq ? 'Buy Quick Code' : 'Quick Code'}
           </h1>
           <p className={`text-xs ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
             {pendingQuickCodeReq
-              ? 'Payment under company review'
+              ? 'Payment under review'
               : step === 'select'
-              ? 'Select plan for your withdrawal code'
+              ? 'Choose a plan below to get your withdrawal code'
               : step === 'payment'
-              ? 'Make payment & upload proof'
-              : 'Payment Submitted for Approval'}
+              ? 'Make payment & upload receipt'
+              : 'Payment submitted'}
           </p>
         </div>
       </div>
@@ -371,64 +367,89 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
       ) : (
         /* ================= 2. NORMAL QUICK CODE PURCHASE FLOW ================= */
         <div className="space-y-4">
-          {/* STEP 1: Select Plan */}
+          {/* STEP 1: Select Plan — Basic, Clean & Simple */}
           {step === 'select' && (
-            <div className="space-y-3">
-              {/* If user already has active quick codes, show them */}
+            <div className="space-y-5">
+              {/* Active Quick Codes (shown cleanly if user already has one) */}
               {user?.quickCodes && user.quickCodes.length > 0 && (
-                <div className={`p-4 rounded-3xl space-y-3 shadow-lg ${
-                  isLight ? 'bg-amber-50/70 border-2 border-amber-300' : 'bg-[#171922] border border-amber-500/40'
-                }`}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-amber-500 uppercase tracking-wide flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                      Your Active Quick Code(s)
+                <div
+                  className={`rounded-2xl border overflow-hidden ${
+                    isLight
+                      ? 'bg-white border-slate-200/90 shadow-xs'
+                      : 'bg-[#13141a] border-stone-800'
+                  }`}
+                >
+                  <div
+                    className={`px-4 py-2.5 border-b flex items-center justify-between text-xs ${
+                      isLight ? 'border-slate-100 text-slate-600' : 'border-stone-800/80 text-stone-400'
+                    }`}
+                  >
+                    <span className={`font-semibold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                      Your Active Quick Code{user.quickCodes.length > 1 ? 's' : ''}
                     </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold">
-                      Min. Withdrawal ₦100,000
-                    </span>
+                    <span className="text-[11px]">Min. withdrawal ₦100,000</span>
                   </div>
 
-                  <div className="space-y-2">
+                  <div className={`divide-y ${isLight ? 'divide-slate-100' : 'divide-stone-800/80'}`}>
                     {user.quickCodes.map((item, idx) => {
                       const isStr = typeof item === 'string';
                       const code = formatQuickCodeDisplay(isStr ? item : item.code);
                       const planName = isStr ? 'Quick Code' : item.planName;
                       const left = isStr ? 1 : item.withdrawalsLeft;
-                      const isUnlimited = !isStr && (item.withdrawalsLeft >= 999 || item.planName?.toLowerCase().includes('unlimited'));
+                      const isUnlimited =
+                        !isStr &&
+                        (item.withdrawalsLeft >= 999 ||
+                          item.planName?.toLowerCase().includes('unlimited'));
 
                       return (
                         <div
                           key={idx}
-                          className={`p-3 rounded-2xl flex items-center justify-between border ${
-                            isLight ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#111217] border-stone-800'
-                          }`}
+                          className="px-4 py-3.5 flex items-center justify-between gap-3"
                         >
-                          <div>
-                            <span className={`text-base font-extrabold tracking-widest block font-mono ${
-                              isLight ? 'text-slate-900' : 'text-white'
-                            }`}>
+                          <div className="min-w-0">
+                            <span
+                              className={`text-lg font-bold tracking-[0.12em] block font-mono tabular-nums ${
+                                isLight ? 'text-slate-950' : 'text-white'
+                              }`}
+                            >
                               {code}
                             </span>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <span className={`text-[10px] ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>{planName}</span>
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${
-                                isUnlimited
-                                  ? 'bg-amber-400/20 text-amber-600 dark:text-amber-300 font-bold'
-                                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-300'
-                              }`}>
-                                {isUnlimited ? '⚡ Unlimited Withdrawals' : `${left} withdrawal${left > 1 ? 's' : ''} left`}
+                            <div
+                              className={`flex items-center gap-1.5 mt-0.5 text-[11px] ${
+                                isLight ? 'text-slate-500' : 'text-stone-400'
+                              }`}
+                            >
+                              <span className="truncate">{planName}</span>
+                              <span aria-hidden="true">·</span>
+                              <span
+                                className={`whitespace-nowrap font-medium ${
+                                  isLight ? 'text-emerald-600' : 'text-emerald-400'
+                                }`}
+                              >
+                                {isUnlimited
+                                  ? 'Unlimited uses'
+                                  : `${left} withdrawal${left > 1 ? 's' : ''} left`}
                               </span>
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
                             <button
                               type="button"
                               onClick={() => copyToClipboard(code, `page_qc_${idx}`)}
-                              className="py-1.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+                              className={`h-9 px-3 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                                copied === `page_qc_${idx}`
+                                  ? 'bg-emerald-600 text-white'
+                                  : isLight
+                                  ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                                  : 'bg-white hover:bg-stone-200 text-black'
+                              }`}
                             >
-                              {copied === `page_qc_${idx}` ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              {copied === `page_qc_${idx}` ? (
+                                <Check className="w-3.5 h-3.5" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
                               <span>{copied === `page_qc_${idx}` ? 'Copied' : 'Copy'}</span>
                             </button>
 
@@ -436,14 +457,14 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                               <button
                                 type="button"
                                 onClick={onGoToWithdraw}
-                                className={`py-1.5 px-2.5 rounded-xl font-medium text-xs flex items-center gap-1 transition-colors cursor-pointer ${
+                                className={`h-9 px-3 rounded-xl font-semibold text-xs flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                                   isLight
-                                    ? 'bg-slate-800 hover:bg-slate-900 text-white'
-                                    : 'bg-stone-800 hover:bg-stone-700 text-white'
+                                    ? 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                    : 'bg-stone-800 hover:bg-stone-700 text-stone-100'
                                 }`}
                               >
                                 <span>Withdraw</span>
-                                <ArrowRight className="w-3 h-3 text-amber-400" />
+                                <ArrowRight className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
@@ -454,43 +475,36 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                 </div>
               )}
 
-              {/* Informative Banner */}
-              <div className={`p-4 rounded-3xl border text-xs space-y-1 ${
-                isLight
-                  ? 'bg-amber-50/80 border-amber-300 text-slate-800 shadow-sm'
-                  : 'bg-gradient-to-r from-amber-500/10 via-amber-500/15 to-amber-500/5 border-amber-500/30 text-amber-300'
-              }`}>
-                <h3 className={`font-bold flex items-center gap-1.5 ${isLight ? 'text-amber-700' : 'text-amber-400'}`}>
-                  <Sparkles className="w-4 h-4 text-amber-500" />
-                  Withdrawal Quick Code Activation
-                </h3>
-                <p className={`leading-relaxed text-[11px] ${isLight ? 'text-slate-600' : 'text-stone-300'}`}>
-                  To initiate bank withdrawals on Nex-PlayNG, select an activation plan below. After payment, upload your receipt for company approval.
-                </p>
-              </div>
-
               {/* Notice if Company Account is loading or not configured */}
               {!isCompanyAccountSet && (
-                <div className="p-4 rounded-3xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex gap-3 items-start animate-in fade-in">
+                <div
+                  className={`p-4 rounded-2xl border text-xs flex gap-3 items-start ${
+                    isLight
+                      ? 'bg-amber-50 border-amber-200 text-amber-950'
+                      : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                  }`}
+                >
                   {isCompanyAccountLoading ? (
-                    <RefreshCw className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5 animate-spin" />
+                    <RefreshCw className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5 animate-spin" />
                   ) : (
-                    <Clock className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5 animate-pulse" />
+                    <Clock className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
                   )}
                   <div className="space-y-1.5 flex-1">
-                    <p className="font-bold text-amber-400">
-                      {isCompanyAccountLoading ? 'Syncing Company Payment Account...' : 'Company Payment Account Not Set'}
-                    </p>
-                    <p className="text-[11px] text-stone-300 leading-relaxed">
+                    <p className="font-semibold">
                       {isCompanyAccountLoading
-                        ? 'Fetching the latest official payment account from the server...'
-                        : 'Could not load the official company account on this device yet. Tap Refresh Account to sync again.'}
+                        ? 'Loading payment account...'
+                        : 'Payment account not loaded yet'}
+                    </p>
+                    <p className={`text-[11px] leading-relaxed ${isLight ? 'text-amber-900/80' : 'text-stone-300'}`}>
+                      {isCompanyAccountLoading
+                        ? 'Please wait while we fetch the company payment details.'
+                        : 'Tap Refresh Account to load the company payment details.'}
                     </p>
                     {!isCompanyAccountLoading && (
                       <button
                         type="button"
                         onClick={() => refreshCompanyAccount()}
-                        className="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-bold text-[11px] cursor-pointer transition-colors"
+                        className="mt-1 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs cursor-pointer transition-colors"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
                         <span>Refresh Account</span>
@@ -500,64 +514,97 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                 </div>
               )}
 
-              {/* Plans Grid */}
-              <div className="space-y-3 pt-1">
+              {/* Simple Section Intro */}
+              <div className="px-0.5 space-y-1">
+                <h2 className={`text-base font-bold ${isLight ? 'text-slate-900' : 'text-white'}`}>
+                  Select a Quick Code Plan
+                </h2>
+                <p className={`text-xs leading-relaxed ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
+                  Tap the plan you want. You will see the payment details on the next screen.
+                </p>
+              </div>
+
+              {/* Clean Grouped Plan List */}
+              <div
+                className={`rounded-2xl border overflow-hidden divide-y ${
+                  isLight
+                    ? 'bg-white border-slate-200/90 divide-slate-100 shadow-xs'
+                    : 'bg-[#13141a] border-stone-800 divide-stone-800/80'
+                }`}
+              >
                 {plans.map((p) => {
                   const isUnlimited = p.withdrawals >= 999;
+                  const shortTitle = isUnlimited
+                    ? 'Unlimited Withdrawals'
+                    : `${p.withdrawals} Withdrawal${p.withdrawals > 1 ? 's' : ''}`;
+                  const simpleDesc = isUnlimited
+                    ? 'Never expires · Best value'
+                    : p.withdrawals === 1
+                    ? 'Good for 1 bank withdrawal'
+                    : `Good for ${p.withdrawals} bank withdrawals`;
+
                   return (
-                    <div
+                    <button
                       key={p.id}
+                      type="button"
                       onClick={() => handleSelectPlan(p)}
-                      className={`p-4 rounded-3xl border transition-all cursor-pointer flex items-center justify-between group shadow-sm ${
-                        isUnlimited
-                          ? isLight
-                            ? 'bg-gradient-to-r from-amber-50 via-white to-amber-50/50 border-2 border-amber-400 hover:border-amber-500 shadow-md shadow-amber-200/50'
-                            : 'bg-gradient-to-r from-amber-950/30 via-[#181922] to-amber-950/20 border-2 border-amber-400/80 hover:border-amber-300 shadow-lg shadow-amber-500/10'
-                          : isLight
-                          ? 'bg-white border-slate-200 hover:border-amber-400 hover:bg-amber-50/20'
-                          : 'bg-[#15161c] border-stone-800 hover:border-amber-500/50 hover:bg-[#1a1c24]'
+                      className={`w-full px-4 py-4 text-left flex items-center justify-between gap-4 transition-colors cursor-pointer active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 ${
+                        isLight
+                          ? 'hover:bg-slate-50 active:bg-slate-100/80'
+                          : 'hover:bg-white/[0.03] active:bg-white/[0.06]'
                       }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <h4 className={`text-sm font-bold transition-colors ${
-                            isLight
-                              ? 'text-slate-900 group-hover:text-amber-600'
-                              : 'text-white group-hover:text-amber-400'
-                          }`}>
-                            {p.name}
-                          </h4>
-                          {isUnlimited && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 text-black font-black flex items-center gap-1 shadow-sm">
-                              <Crown className="w-3 h-3 fill-black" />
-                              CODER VIP
-                            </span>
-                          )}
-                        </div>
-                        <p className={`text-[11px] ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-                          {isUnlimited
-                            ? 'Valid for Lifetime Unlimited Withdrawals (Coder VIP)'
-                            : `Valid for ${p.withdrawals} successful withdrawal${p.withdrawals > 1 ? 's' : ''}`}
-                        </p>
+                      <div className="min-w-0">
+                        <span
+                          className={`text-[15px] font-semibold block leading-snug ${
+                            isLight ? 'text-slate-900' : 'text-white'
+                          }`}
+                        >
+                          {shortTitle}
+                        </span>
+                        <span
+                          className={`text-xs block mt-0.5 ${
+                            isUnlimited
+                              ? isLight
+                                ? 'text-amber-700 font-medium'
+                                : 'text-amber-400 font-medium'
+                              : isLight
+                              ? 'text-slate-500'
+                              : 'text-stone-400'
+                          }`}
+                        >
+                          {simpleDesc}
+                        </span>
                       </div>
 
-                      <div className="text-right">
-                        <span className="text-base font-extrabold text-amber-500 block font-mono">
+                      <div className="flex items-center gap-2.5 flex-shrink-0">
+                        <span
+                          className={`text-base font-bold font-mono tabular-nums ${
+                            isLight ? 'text-slate-950' : 'text-white'
+                          }`}
+                        >
                           {formatNaira(p.amount)}
                         </span>
-                        <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold transition-colors ${
-                          isUnlimited
-                            ? 'bg-amber-400 text-black group-hover:bg-amber-300 shadow-sm'
-                            : isLight
-                            ? 'bg-amber-100 text-amber-800 border border-amber-300 group-hover:bg-amber-400 group-hover:text-black'
-                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30 group-hover:bg-amber-400 group-hover:text-black'
-                        }`}>
-                          Select Plan
-                        </span>
+                        <ChevronRight
+                          className={`w-4 h-4 ${isLight ? 'text-slate-400' : 'text-stone-500'}`}
+                        />
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
+              </div>
+
+              {/* Simple 3-Step Guide */}
+              <div
+                className={`px-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] ${
+                  isLight ? 'text-slate-500' : 'text-stone-400'
+                }`}
+              >
+                <span>1. Tap a plan</span>
+                <span aria-hidden="true">·</span>
+                <span>2. Transfer &amp; upload receipt</span>
+                <span aria-hidden="true">·</span>
+                <span>3. Receive your Quick Code</span>
               </div>
             </div>
           )}
