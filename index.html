@@ -65,14 +65,35 @@
           } catch (err) {}
         });
 
-        // Register service worker immediately for Android PWA installability & device notifications
+        // Register service worker with updateViaCache: 'none' so new deployments take effect immediately
         if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function(err) {
-            console.warn('Notification SW registration:', err);
+          var hadController = Boolean(navigator.serviceWorker.controller);
+          var hasReloadedForUpdate = false;
+
+          navigator.serviceWorker.addEventListener('controllerchange', function() {
+            if (!hadController || hasReloadedForUpdate) return;
+            hasReloadedForUpdate = true;
+            window.location.reload();
           });
+
+          navigator.serviceWorker
+            .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+            .then(function(reg) {
+              try { reg.update(); } catch (e) {}
+              document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible') {
+                  try { reg.update(); } catch (e) {}
+                }
+              });
+            })
+            .catch(function(err) {
+              console.warn('Notification SW registration:', err);
+            });
         }
       })();
     </script>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
     <title>Nex-play NG - Your Goals. Our Priority.</title>
     <meta name="description" content="Premium Nigerian digital banking and payments platform with instant transfers, airtime top-ups, and cashback rewards." />
     <meta property="og:title" content="Nex-play NG - Digital Banking & Payments" />

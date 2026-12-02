@@ -132,6 +132,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: null,
         includeAssets: [
           'favicon.ico',
           'apple-touch-icon.png',
@@ -180,11 +181,36 @@ export default defineConfig(() => {
           type: 'module',
         },
         workbox: {
+          // Only precache static icons/manifest so HTML & JS bundles always reflect new deployments immediately
+          globPatterns: ['**/*.{ico,png,svg,webmanifest}', 'sw-notifications.js'],
+          navigateFallback: null,
+          skipWaiting: true,
+          clientsClaim: true,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           ignoreURLParametersMatching: [/^v$/, /^utm_/, /^fbclid$/],
           importScripts: ['/sw-notifications.js'],
-          navigateFallbackDenylist: [/^\/api\//],
+          runtimeCaching: [
+            {
+              urlPattern: ({ request }) => request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'nexplay-pages-v1',
+                networkTimeoutSeconds: 4,
+                expiration: { maxEntries: 10 },
+              },
+            },
+            {
+              urlPattern: ({ request }) =>
+                request.destination === 'script' || request.destination === 'style',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'nexplay-assets-v1',
+                networkTimeoutSeconds: 4,
+                expiration: { maxEntries: 40 },
+              },
+            },
+          ],
         },
       }),
     ],
