@@ -197,6 +197,7 @@ export interface AppNotification {
   screenshotName?: string;
   isPopup?: boolean; // Whether to pop up on user dashboard
   isViewed?: boolean;
+  timestamp?: number; // Epoch ms when notification was created
 }
 
 export interface DeviceSubscriber {

@@ -17,6 +17,7 @@ import {
   onSnapshot,
   query,
   where,
+  orderBy,
   limit,
   Unsubscribe,
 } from 'firebase/firestore';
@@ -1438,8 +1439,13 @@ export async function saveDeviceBroadcastToFirestore(broadcast: DevicePushBroadc
 export function subscribeToDeviceBroadcasts(onUpdate: (broadcasts: DevicePushBroadcast[]) => void): Unsubscribe {
   const path = DEVICE_BROADCASTS_COLLECTION;
   try {
-    return onSnapshot(
+    const q = query(
       collection(db, DEVICE_BROADCASTS_COLLECTION),
+      orderBy('timestamp', 'desc'),
+      limit(25)
+    );
+    return onSnapshot(
+      q,
       (snap) => {
         try {
           const list = snap.docs.map((d) => d.data() as DevicePushBroadcast);

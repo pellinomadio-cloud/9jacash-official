@@ -10,18 +10,45 @@ import {
 import {
   APP_ALERT_BANNER_EVENT,
   ForegroundAppAlertPayload,
+  claimBroadcastDeliveryOnce,
   clearAppNotificationBadge,
   detectDevicePlatform,
   getDeviceNotificationPermission,
   isInAppNotificationsEnabled,
+  markBroadcastAsShown,
   sendDeviceNotification,
   syncDeviceSubscriber,
 } from '../../utils/deviceNotifications.ts';
 
+const BROADCAST_MAX_AGE_MS = 24 * 60 * 60 * 1000; // Only deliver fresh broadcasts within 24 hours
+
+function resolveNotificationTimestamp(notif: {
+  id?: string;
+  timestamp?: number;
+  date?: string;
+  time?: string;
+}): number | null {
+  if (typeof notif.timestamp === 'number' && Number.isFinite(notif.timestamp) && notif.timestamp > 0) {
+    return notif.timestamp;
+  }
+  // Extract epoch ms from standard IDs like dev_push_1733570000000
+  if (typeof notif.id === 'string') {
+    const match = notif.id.match(/(\d{13})/);
+    if (match) {
+      const parsed = Number(match[1]);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+  }
+  if (notif.date) {
+    const parsed = Date.parse(`${notif.date} ${notif.time || ''}`.trim());
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return null;
+}
+
 export const GlobalDeviceNotificationListener: React.FC = () => {
   const { user } = useAuth();
   const { isLight } = useTheme();
-  const isListeningRef = useRef(false);
   const [activeBanner, setActiveBanner] = useState<ForegroundAppAlertPayload | null>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -70,102 +97,101 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
   }, [user]);
 
   // 2. Real-time device notification listener for the installed Nex-PlayNG app
-  // Dispatches native OS app notifications (status bar / lock screen) via Service Worker
+  // Strictly delivers each admin broadcast ONCE per device using multi-layer deduplication.
   useEffect(() => {
-    if (isListeningRef.current) return;
-    isListeningRef.current = true;
-
+    let isActive = true;
     const currentPlatform = detectDevicePlatform();
 
-    // Channel A: Dedicated device_broadcasts collection
-    const unsubBroadcasts = subscribeToDeviceBroadcasts((broadcasts) => {
-      if (!broadcasts || broadcasts.length === 0) return;
+    const deliverBroadcastOnce = async (params: {
+      id: string;
+      title: string;
+      body: string;
+      actionUrl?: string;
+      timestamp?: number | null;
+      targetPlatform?: 'all' | 'android' | 'ios';
+    }) => {
+      if (!isActive || !params.id) return;
+
+      if (
+        params.targetPlatform &&
+        params.targetPlatform !== 'all' &&
+        params.targetPlatform !== currentPlatform
+      ) {
+        return;
+      }
+
+      // Skip expired/stale broadcasts (> 24h old) and mark them seen so they never re-check
+      if (params.timestamp && Date.now() - params.timestamp > BROADCAST_MAX_AGE_MS) {
+        markBroadcastAsShown(params.id);
+        return;
+      }
 
       const permission = getDeviceNotificationPermission();
       const canNotify = permission === 'granted' || isInAppNotificationsEnabled();
       if (!canNotify) return;
 
+      const claimed = await claimBroadcastDeliveryOnce(params.id, params.title, params.body);
+      if (!claimed || !isActive) return;
+
+      sendDeviceNotification(params.title || 'Nex-PlayNG', {
+        body: params.body,
+        tag: `nexplay-broadcast-${params.id}`,
+        renotify: false,
+        showForegroundBanner: true,
+        data: {
+          url: params.actionUrl || '/',
+          id: params.id,
+          broadcastId: params.id,
+        },
+      }).catch((err) => {
+        console.warn('App notification delivery error:', err);
+      });
+    };
+
+    // Channel A: Dedicated device_broadcasts collection
+    const unsubBroadcasts = subscribeToDeviceBroadcasts((broadcasts) => {
+      if (!isActive || !broadcasts || broadcasts.length === 0) return;
+
       for (const broadcast of broadcasts) {
         if (!broadcast || !broadcast.id) continue;
-
-        if (
-          broadcast.targetPlatform &&
-          broadcast.targetPlatform !== 'all' &&
-          broadcast.targetPlatform !== currentPlatform
-        ) {
-          continue;
-        }
-
-        const broadcastAge = Date.now() - (broadcast.timestamp || 0);
-        if (broadcastAge > 48 * 60 * 60 * 1000) {
-          continue;
-        }
-
-        const storageKey = `9jacash_shown_device_push_${broadcast.id}`;
-        if (localStorage.getItem(storageKey)) {
-          continue;
-        }
-
-        localStorage.setItem(storageKey, 'true');
-
-        sendDeviceNotification(broadcast.title || 'Nex-PlayNG', {
+        void deliverBroadcastOnce({
+          id: broadcast.id,
+          title: broadcast.title || 'Nex-PlayNG',
           body: broadcast.body,
-          tag: broadcast.tag || `9jacash-company-${broadcast.id}`,
-          renotify: true,
-          showForegroundBanner: true,
-          data: {
-            url: broadcast.actionUrl || '/',
-            id: broadcast.id,
-          },
-        }).catch((err) => {
-          console.warn('App notification delivery error:', err);
+          actionUrl: broadcast.actionUrl || '/',
+          timestamp: broadcast.timestamp || resolveNotificationTimestamp({ id: broadcast.id }),
+          targetPlatform: broadcast.targetPlatform,
         });
       }
     });
 
-    // Channel B: Fallback via notifications collection
+    // Channel B: Fallback via notifications collection (deduplicated against Channel A via shared broadcast ID)
     const unsubNotifs = subscribeToNotifications((notifs) => {
-      if (!notifs || notifs.length === 0) return;
-
-      const permission = getDeviceNotificationPermission();
-      const canNotify = permission === 'granted' || isInAppNotificationsEnabled();
-      if (!canNotify) return;
+      if (!isActive || !notifs || notifs.length === 0) return;
 
       for (const notif of notifs) {
         if (!notif || !notif.id || !notif.isDevicePush) continue;
-
-        if (
-          notif.targetPlatform &&
-          notif.targetPlatform !== 'all' &&
-          notif.targetPlatform !== currentPlatform
-        ) {
+        const ts = resolveNotificationTimestamp(notif);
+        // Never fire legacy undated notifications that have no resolvable recent timestamp
+        if (!ts) {
+          markBroadcastAsShown(notif.id);
           continue;
         }
-
-        const storageKey = `9jacash_shown_device_push_${notif.id}`;
-        if (localStorage.getItem(storageKey)) {
-          continue;
-        }
-
-        localStorage.setItem(storageKey, 'true');
-
-        sendDeviceNotification(notif.senderLabel || notif.title || 'Nex-PlayNG', {
+        void deliverBroadcastOnce({
+          id: notif.id,
+          title: notif.title || notif.senderLabel || 'Nex-PlayNG',
           body: notif.desc,
-          tag: `9jacash-company-notif-${notif.id}`,
-          renotify: true,
-          showForegroundBanner: true,
-          data: {
-            url: notif.actionUrl || '/',
-            id: notif.id,
-          },
-        }).catch(console.warn);
+          actionUrl: notif.actionUrl || '/',
+          timestamp: ts,
+          targetPlatform: notif.targetPlatform,
+        });
       }
     });
 
     return () => {
+      isActive = false;
       unsubBroadcasts();
       unsubNotifs();
-      isListeningRef.current = false;
     };
   }, []);
 

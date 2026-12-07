@@ -31,6 +31,7 @@ import {
   getDeviceNotificationPermission,
   requestDeviceNotificationPermission,
   playNotificationChime,
+  markBroadcastAsShown,
 } from '../../utils/deviceNotifications.ts';
 
 interface AdminDeviceNotificationPageProps {
@@ -143,8 +144,10 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
     setSendErrorMsg('');
 
     try {
-      const broadcastId = `dev_push_${Date.now()}`;
-      const now = new Date();
+      const nowMs = Date.now();
+      const broadcastId = `dev_push_${nowMs}`;
+      const now = new Date(nowMs);
+      const deterministicTag = `nexplay-broadcast-${broadcastId}`;
 
       const broadcastData: DevicePushBroadcast = {
         id: broadcastId,
@@ -152,24 +155,28 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
         body: notificationBody.trim(),
         senderLabel: 'Message from Nex-PlayNG company',
         targetPlatform,
-        timestamp: Date.now(),
+        timestamp: nowMs,
         createdAt: now.toISOString(),
         actionUrl: targetActionUrl || '/',
-        tag: `9jacash-company-${Date.now()}`,
+        tag: deterministicTag,
         sentBy: 'Company Admin',
         deliveredCount: stats.activeEnabledCount,
       };
 
+      // Mark as seen on admin's own device BEFORE writing to Firestore so real-time listeners never double-fire
+      markBroadcastAsShown(broadcastId, broadcastData.title, broadcastData.body);
+
       // 1. Save to dedicated device_broadcasts collection
       await saveDeviceBroadcastToFirestore(broadcastData);
 
-      // 2. Also save to notifications collection for dual-channel reliability
+      // 2. Also save to notifications collection for dual-channel reliability & in-app history
       const appNotif: AppNotification = {
         id: broadcastId,
         title: notificationTitle.trim() || defaultTitle,
         desc: notificationBody.trim(),
         time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         date: now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }),
+        timestamp: nowMs,
         type: 'admin',
         targetUserId: 'all',
         isBroadcast: true,
@@ -180,12 +187,13 @@ export const AdminDeviceNotificationPage: React.FC<AdminDeviceNotificationPagePr
       };
       await saveNotificationToFirestore(appNotif);
 
-      // Also trigger on current admin device if notifications allowed
+      // Show a single confirmation alert on the admin's own device if notifications allowed
       if (getDeviceNotificationPermission() === 'granted') {
         sendDeviceNotification(broadcastData.title, {
           body: broadcastData.body,
-          tag: broadcastData.tag,
-          data: { url: broadcastData.actionUrl },
+          tag: deterministicTag,
+          renotify: false,
+          data: { url: broadcastData.actionUrl, id: broadcastId, broadcastId },
         }).catch(console.warn);
       }
 

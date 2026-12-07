@@ -3,6 +3,7 @@
 // via the app's Service Worker registration — never requiring a browser tab once installed.
 import { DeviceSubscriber } from '../types/index.ts';
 import { registerDeviceSubscriberInFirestore } from '../services/firebase.ts';
+import { cleanStorageQuota } from './storage.ts';
 
 export type NotificationPermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
 
@@ -824,3 +825,166 @@ export async function sendCodePurchasedDeviceNotification(
     showForegroundBanner: true,
   });
 }
+
+// ============================================================================
+// STRICT SHOW-ONCE DEDUPLICATION FOR ADMIN DEVICE BROADCASTS
+// Uses 3 layers (in-memory Set + compact localStorage list + Cache API shared
+// with sw-notifications.js) so a single broadcast NEVER repeats even if
+// localStorage hits quota, Firestore snapshots re-emit, or periodicsync runs.
+// ============================================================================
+
+export const SEEN_BROADCASTS_CACHE_NAME = 'nexplay-seen-broadcasts-v1';
+const SEEN_BROADCASTS_STORAGE_KEY = 'nexplay_shown_broadcast_ids_v1';
+const LEGACY_BROADCAST_KEY_PREFIX = '9jacash_shown_device_push_';
+const MAX_STORED_BROADCAST_IDS = 150;
+const CONTENT_DEDUPE_WINDOW_MS = 30 * 60 * 1000; // 30 minutes
+
+const shownBroadcastIdsInMemory = new Set<string>();
+const recentBroadcastFingerprints = new Map<string, number>();
+
+function readShownBroadcastIdsFromStorage(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(SEEN_BROADCASTS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeShownBroadcastIdsToStorage(ids: string[], broadcastId: string): void {
+  if (typeof window === 'undefined') return;
+  const trimmed = ids.slice(-MAX_STORED_BROADCAST_IDS);
+  const payload = JSON.stringify(trimmed);
+  try {
+    localStorage.setItem(SEEN_BROADCASTS_STORAGE_KEY, payload);
+  } catch {
+    try {
+      cleanStorageQuota();
+      localStorage.setItem(SEEN_BROADCASTS_STORAGE_KEY, payload);
+    } catch {
+      // Cache API + in-memory Set still guarantee show-once behavior
+    }
+  }
+  try {
+    localStorage.setItem(`${LEGACY_BROADCAST_KEY_PREFIX}${broadcastId}`, 'true');
+  } catch {
+    // Ignore quota errors on legacy per-id key
+  }
+}
+
+function buildBroadcastCacheUrl(broadcastId: string): string {
+  const safeId = encodeURIComponent(broadcastId);
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/__seen_broadcast__/${safeId}`;
+  }
+  return `/__seen_broadcast__/${safeId}`;
+}
+
+export function hasBroadcastBeenShownSync(broadcastId: string): boolean {
+  if (!broadcastId) return true;
+  if (shownBroadcastIdsInMemory.has(broadcastId)) return true;
+
+  if (typeof window !== 'undefined') {
+    try {
+      if (localStorage.getItem(`${LEGACY_BROADCAST_KEY_PREFIX}${broadcastId}`)) {
+        shownBroadcastIdsInMemory.add(broadcastId);
+        return true;
+      }
+      const list = readShownBroadcastIdsFromStorage();
+      if (list.includes(broadcastId)) {
+        shownBroadcastIdsInMemory.add(broadcastId);
+        return true;
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }
+  return false;
+}
+
+export function markBroadcastAsShown(broadcastId: string, title?: string, body?: string): void {
+  if (!broadcastId) return;
+  shownBroadcastIdsInMemory.add(broadcastId);
+
+  if (title || body) {
+    const fingerprint = `${(title || '').trim().toLowerCase()}|${(body || '').trim().toLowerCase()}`;
+    if (fingerprint !== '|') {
+      recentBroadcastFingerprints.set(fingerprint, Date.now());
+    }
+  }
+
+  const existing = readShownBroadcastIdsFromStorage();
+  if (!existing.includes(broadcastId)) {
+    existing.push(broadcastId);
+  }
+  writeShownBroadcastIdsToStorage(existing, broadcastId);
+
+  // Persist into Cache API so Service Worker (periodicsync) & future sessions also know it was shown
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    window.caches
+      .open(SEEN_BROADCASTS_CACHE_NAME)
+      .then((cache) => cache.put(buildBroadcastCacheUrl(broadcastId), new Response('1')))
+      .catch(() => {});
+  }
+}
+
+/**
+ * Atomically claims a broadcast for one-time delivery on this device.
+ * Returns true ONLY the very first time this broadcast ID (or identical content
+ * within 30 minutes) is seen across all channels, tabs, and Service Worker syncs.
+ */
+export async function claimBroadcastDeliveryOnce(
+  broadcastId: string,
+  title?: string,
+  body?: string
+): Promise<boolean> {
+  if (!broadcastId) return false;
+
+  // 1. Synchronous check + synchronous lock in memory (prevents dual-channel race conditions)
+  if (hasBroadcastBeenShownSync(broadcastId)) {
+    return false;
+  }
+
+  const fingerprint = `${(title || '').trim().toLowerCase()}|${(body || '').trim().toLowerCase()}`;
+  if (fingerprint !== '|') {
+    const lastFiredAt = recentBroadcastFingerprints.get(fingerprint);
+    if (lastFiredAt && Date.now() - lastFiredAt < CONTENT_DEDUPE_WINDOW_MS) {
+      markBroadcastAsShown(broadcastId);
+      return false;
+    }
+  }
+
+  // Lock synchronously BEFORE any await so concurrent listeners cannot both pass
+  shownBroadcastIdsInMemory.add(broadcastId);
+  if (fingerprint !== '|') {
+    recentBroadcastFingerprints.set(fingerprint, Date.now());
+  }
+
+  // 2. Check Cache API (immune to localStorage 5MB quota & shared with sw-notifications.js)
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      const cache = await window.caches.open(SEEN_BROADCASTS_CACHE_NAME);
+      const cached = await cache.match(buildBroadcastCacheUrl(broadcastId));
+      if (cached) {
+        markBroadcastAsShown(broadcastId, title, body);
+        return false;
+      }
+      await cache.put(buildBroadcastCacheUrl(broadcastId), new Response('1'));
+    } catch {
+      // Fall through to localStorage persistence
+    }
+  }
+
+  // 3. Persist to compact localStorage list as well
+  const existing = readShownBroadcastIdsFromStorage();
+  if (!existing.includes(broadcastId)) {
+    existing.push(broadcastId);
+  }
+  writeShownBroadcastIdsToStorage(existing, broadcastId);
+
+  return true;
+}
+
