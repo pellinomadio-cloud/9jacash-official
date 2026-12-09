@@ -585,7 +585,7 @@ export async function getAllUsersFromFirestore(): Promise<User[]> {
   if (isFirestoreQuotaExhausted()) return [];
   const path = USERS_COLLECTION;
   try {
-    const snap = await getDocs(query(collection(db, USERS_COLLECTION), limit(250)));
+    const snap = await getDocs(collection(db, USERS_COLLECTION));
     const validUsers: User[] = [];
     for (const d of snap.docs) {
       const data = d.data() as User;
@@ -657,7 +657,7 @@ export function subscribeToAllUsers(
   const path = USERS_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, USERS_COLLECTION), limit(250)),
+      collection(db, USERS_COLLECTION),
       (snap) => {
         try {
           const validUsers: User[] = [];
@@ -830,7 +830,7 @@ export async function saveTransactionToFirestore(tx: Transaction, userId: string
 export function subscribeToUserTransactions(userId: string, onUpdate: (txs: Transaction[]) => void): Unsubscribe {
   const path = TRANSACTIONS_COLLECTION;
   try {
-    const q = query(collection(db, TRANSACTIONS_COLLECTION), where('userId', '==', userId), limit(60));
+    const q = query(collection(db, TRANSACTIONS_COLLECTION), where('userId', '==', userId));
     return onSnapshot(
       q,
       (snap) => {
@@ -918,7 +918,7 @@ export function subscribeToReferrals(onUpdate: (referrals: ReferralRecord[]) => 
   const path = REFERRALS_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, REFERRALS_COLLECTION), limit(200)),
+      collection(db, REFERRALS_COLLECTION),
       (snap) => {
         try {
           const records = snap.docs.map((d) => d.data() as ReferralRecord);
@@ -967,7 +967,6 @@ export const subscribeToAllReferrals = subscribeToReferrals;
 
 // 4. Deposit & Quick Code Requests Sync
 export async function saveDepositRequestToFirestore(deposit: DepositRequest): Promise<void> {
-  if (isFirestoreQuotaExhausted()) return;
   const docId = deposit.id || `dpr_${Date.now()}`;
   const path = `${DEPOSITS_COLLECTION}/${docId}`;
   try {
@@ -1014,7 +1013,7 @@ export async function getAllDepositRequestsFromFirestore(): Promise<DepositReque
   if (isFirestoreQuotaExhausted()) return [];
   const path = DEPOSITS_COLLECTION;
   try {
-    const snap = await getDocs(query(collection(db, DEPOSITS_COLLECTION), limit(150)));
+    const snap = await getDocs(collection(db, DEPOSITS_COLLECTION));
     return snap.docs.map((d) => {
       const data = d.data() as DepositRequest;
       return {
@@ -1036,7 +1035,7 @@ export function subscribeToUserDepositRequests(
   if (!userId) return () => {};
   const path = DEPOSITS_COLLECTION;
   try {
-    const q = query(collection(db, DEPOSITS_COLLECTION), where('userId', '==', userId), limit(40));
+    const q = query(collection(db, DEPOSITS_COLLECTION), where('userId', '==', userId));
     return onSnapshot(
       q,
       (snap) => {
@@ -1067,7 +1066,7 @@ export function subscribeToDepositRequests(onUpdate: (requests: DepositRequest[]
   const path = DEPOSITS_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, DEPOSITS_COLLECTION), limit(150)),
+      collection(db, DEPOSITS_COLLECTION),
       (snap) => {
         try {
           const requests = snap.docs.map((d) => {
@@ -1404,7 +1403,7 @@ export function subscribeToNotifications(onUpdate: (notifs: AppNotification[]) =
   const path = NOTIFICATIONS_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, NOTIFICATIONS_COLLECTION), limit(35)),
+      query(collection(db, NOTIFICATIONS_COLLECTION), orderBy('createdAt', 'desc'), limit(40)),
       (snap) => {
         try {
           const notifs = snap.docs.map((d) => d.data() as AppNotification);
@@ -1451,7 +1450,7 @@ export function subscribeToSafePayoutAccounts(onUpdate: (accounts: SafeWithdrawa
   const path = SAFE_PAYOUTS_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, SAFE_PAYOUTS_COLLECTION), limit(150)),
+      collection(db, SAFE_PAYOUTS_COLLECTION),
       (snap) => {
         try {
           const accounts = snap.docs.map((d) => d.data() as SafeWithdrawalAccount);
@@ -1555,7 +1554,7 @@ export function subscribeToDeviceSubscribers(onUpdate: (subscribers: DeviceSubsc
   const path = DEVICE_SUBSCRIBERS_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, DEVICE_SUBSCRIBERS_COLLECTION), limit(250)),
+      collection(db, DEVICE_SUBSCRIBERS_COLLECTION),
       (snap) => {
         try {
           const list = snap.docs.map((d) => d.data() as DeviceSubscriber);
@@ -1577,7 +1576,7 @@ export async function getDeviceSubscribersFromFirestore(): Promise<DeviceSubscri
   if (isFirestoreQuotaExhausted()) return [];
   const path = DEVICE_SUBSCRIBERS_COLLECTION;
   try {
-    const snap = await getDocs(query(collection(db, DEVICE_SUBSCRIBERS_COLLECTION), limit(250)));
+    const snap = await getDocs(collection(db, DEVICE_SUBSCRIBERS_COLLECTION));
     return snap.docs.map((d) => d.data() as DeviceSubscriber);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
@@ -1606,7 +1605,7 @@ export function subscribeToAdminQuickCodes(onUpdate: (codes: AdminQuickCode[]) =
   const path = ADMIN_QUICK_CODES_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, ADMIN_QUICK_CODES_COLLECTION), limit(100)),
+      collection(db, ADMIN_QUICK_CODES_COLLECTION),
       (snap) => {
         try {
           const list = snap.docs.map((d) => d.data() as AdminQuickCode);
@@ -1639,7 +1638,7 @@ export async function getAdminQuickCodesFromFirestore(): Promise<AdminQuickCode[
   if (isFirestoreQuotaExhausted()) return [];
   const path = ADMIN_QUICK_CODES_COLLECTION;
   try {
-    const snap = await getDocs(query(collection(db, ADMIN_QUICK_CODES_COLLECTION), limit(100)));
+    const snap = await getDocs(collection(db, ADMIN_QUICK_CODES_COLLECTION));
     return snap.docs.map((d) => d.data() as AdminQuickCode);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
@@ -2018,7 +2017,7 @@ export function subscribeToAllSupportChats(
   const path = SUPPORT_CHATS_COLLECTION;
   try {
     return onSnapshot(
-      query(collection(db, SUPPORT_CHATS_COLLECTION), limit(100)),
+      collection(db, SUPPORT_CHATS_COLLECTION),
       (snap) => {
         try {
           const threads: SupportChatThread[] = [];

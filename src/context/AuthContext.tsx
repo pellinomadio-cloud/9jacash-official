@@ -2212,7 +2212,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     userRef.current = updatedUserWithReq;
     setUser(updatedUserWithReq);
     safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(updatedUserWithReq));
-    saveUserToFirestore(updatedUserWithReq).catch(console.error);
+    saveUserToFirestore(updatedUserWithReq, { forceAttempt: true }).catch(console.error);
 
     setAllUsers((prev) => {
       const exists = prev.some((u) => u.id === activeUser.id);
@@ -3722,7 +3722,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(nextList));
         return nextList;
       });
-      await saveUserToFirestore(updatedUser).catch(console.error);
+      await saveUserToFirestore(updatedUser, { forceAttempt: true }).catch(console.error);
 
       // Transaction log for tax payment
       const nowMs = now.getTime();
