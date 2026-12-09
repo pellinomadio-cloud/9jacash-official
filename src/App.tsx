@@ -139,7 +139,17 @@ const SCREEN_TITLES: Record<string, string> = {
   more: 'Account Menu',
 };
 
-const DashboardContent: React.FC = () => {
+interface DashboardContentProps {
+  isOffline: boolean;
+  onRetryConnection: () => Promise<boolean>;
+  onCheckConnectivity: (triggerAccountCheck?: boolean, force?: boolean) => Promise<boolean>;
+}
+
+const DashboardContent: React.FC<DashboardContentProps> = ({
+  isOffline,
+  onRetryConnection,
+  onCheckConnectivity,
+}) => {
   const {
     user,
     transactions,
@@ -257,6 +267,7 @@ const DashboardContent: React.FC = () => {
     markSupportMessagesSeen(supportThreadState);
     setCurrentScreen('dashboard');
     setActiveTab('support');
+    onCheckConnectivity(true, true).catch(() => {});
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -532,7 +543,27 @@ const DashboardContent: React.FC = () => {
       return;
     }
 
-    // Only Quick Code and Withdraw buttons trigger the 3-second loading page
+    // Earning page works silently in offline mode without blocking or showing offline status
+    const isOnlineRequiredScreen = safeScreen !== 'earn';
+    const currentlyOffline =
+      isOffline || (typeof navigator !== 'undefined' && navigator.onLine === false);
+
+    if (isOnlineRequiredScreen) {
+      // Run live connectivity probe to catch dead Wi-Fi / exhausted mobile data on online-only pages
+      onCheckConnectivity(true, true).catch(() => {});
+
+      // If already offline, switch immediately so OfflineScreen shows without waiting on a 3s transition
+      if (currentlyOffline) {
+        clearPendingPageTransition();
+        setCurrentScreen(safeScreen);
+        safeHistoryReplace('dashboard');
+        safeHistoryPush(safeScreen);
+        window.scrollTo(0, 0);
+        return;
+      }
+    }
+
+    // Only Quick Code and Withdraw buttons trigger the 3-second loading page (when online)
     const shouldLoad = safeScreen === 'quickcode' || safeScreen === 'withdraw';
 
     if (shouldLoad) {
@@ -558,6 +589,12 @@ const DashboardContent: React.FC = () => {
   const handleTabChange = (tab: ActiveTab) => {
     // No loading page on payments, more, community, or any tab button
     clearPendingPageTransition();
+    if (tab === 'support') {
+      markSupportMessagesSeen(supportThreadState);
+    }
+    if (tab !== 'home') {
+      onCheckConnectivity(true, true).catch(() => {});
+    }
     setActiveTab(tab);
     setCurrentScreen('dashboard');
     setSelectedTxForPage(null);
@@ -576,6 +613,30 @@ const DashboardContent: React.FC = () => {
       navigateTo(action);
     }
   };
+
+  // Dashboard home & Earning page work seamlessly in offline mode without letting the user know they are offline.
+  // Quick Code and all other pages/tabs require an active internet connection.
+  const isOfflineAllowedView =
+    (currentScreen === 'dashboard' && activeTab === 'home') || currentScreen === 'earn';
+
+  const activeOnlinePageTitle =
+    currentScreen === 'dashboard'
+      ? SCREEN_TITLES[activeTab] || 'This Page'
+      : SCREEN_TITLES[currentScreen] || 'This Page';
+
+  if (isOffline && !isOfflineAllowedView) {
+    return (
+      <OfflineScreen
+        pageTitle={activeOnlinePageTitle}
+        onRetry={onRetryConnection}
+        onBackToDashboard={() => {
+          clearPendingPageTransition();
+          setActiveTab('home');
+          navigateTo('dashboard');
+        }}
+      />
+    );
+  }
 
   return (
     <div
@@ -958,22 +1019,19 @@ const DashboardContent: React.FC = () => {
 
 const MainApp: React.FC = () => {
   const { isAuthenticated, user, verifyActiveAccountOnAdminDashboard } = useAuth();
-  const { isLight } = useTheme();
 
-  // Strict Real-Internet Offline Guard:
-  // Blocks dashboard whenever navigator.onLine is false OR real internet probe fails
-  // (catches Wi-Fi with no internet, exhausted mobile data, and PWA cached opens).
+  // Real-Internet Connectivity Tracker:
+  // Dashboard home and Earning page remain silently usable offline, while Quick Code
+  // and all other online pages require real internet connectivity.
   const [isOffline, setIsOffline] = useState<boolean>(() => {
     return typeof navigator !== 'undefined' ? navigator.onLine === false : false;
   });
-  const [hasCheckedInitialOnline, setHasCheckedInitialOnline] = useState<boolean>(true);
   const checkInFlightRef = useRef<boolean>(false);
   const lastCheckAtRef = useRef<number>(0);
 
   const runLiveConnectivityCheck = async (triggerAccountCheckIfBackOnline = false, force = false): Promise<boolean> => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setIsOffline(true);
-      setHasCheckedInitialOnline(true);
       return false;
     }
     const now = Date.now();
@@ -993,7 +1051,6 @@ const MainApp: React.FC = () => {
         }
         return !online;
       });
-      setHasCheckedInitialOnline(true);
       return online;
     } finally {
       checkInFlightRef.current = false;
@@ -1015,7 +1072,6 @@ const MainApp: React.FC = () => {
     const handleOffline = () => {
       if (!isMounted) return;
       setIsOffline(true);
-      setHasCheckedInitialOnline(true);
     };
     const handleOnline = () => {
       if (!isMounted) return;
@@ -1055,7 +1111,6 @@ const MainApp: React.FC = () => {
     }
     const online = await verifyInternetConnection(4000);
     setIsOffline(!online);
-    setHasCheckedInitialOnline(true);
     if (online) {
       verifyActiveAccountOnAdminDashboard().catch(() => {});
     }
@@ -1082,30 +1137,11 @@ const MainApp: React.FC = () => {
     return 'register';
   });
 
-  // If user is offline, strictly hide dashboard and show OfflineScreen
-  if (isOffline) {
-    return <OfflineScreen onRetry={handleRetryConnection} />;
-  }
-
-  // While initial real-internet probe is running for a logged-in session, never flash cached dashboard
-  if (!hasCheckedInitialOnline && (isAuthenticated || user)) {
-    return (
-      <div
-        className={`fixed inset-0 z-[99998] flex flex-col items-center justify-center p-6 text-center ${
-          isLight ? 'bg-[#f4f6fa] text-slate-900' : 'bg-[#0b0c0e] text-white'
-        }`}
-      >
-        <div className="w-12 h-12 rounded-2xl border-2 border-amber-500/30 border-t-amber-400 animate-spin mb-4" />
-        <p className="text-sm font-bold tracking-wide">Connecting to Nex-PlayNG...</p>
-        <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-          Verifying internet connection
-        </p>
-      </div>
-    );
-  }
-
-  // If user is authenticated or restored from session, immediately show their current dashboard!
+  // If user is not authenticated yet and is offline, show OfflineScreen since login/registration requires internet
   if (!isAuthenticated && !user) {
+    if (isOffline) {
+      return <OfflineScreen onRetry={handleRetryConnection} />;
+    }
     if (authView === 'register') {
       return (
         <div className="relative min-h-screen">
@@ -1127,7 +1163,13 @@ const MainApp: React.FC = () => {
     return <BannedAccountScreen />;
   }
 
-  return <DashboardContent />;
+  return (
+    <DashboardContent
+      isOffline={isOffline}
+      onRetryConnection={handleRetryConnection}
+      onCheckConnectivity={runLiveConnectivityCheck}
+    />
+  );
 };
 
 export default function App() {
