@@ -966,21 +966,25 @@ const MainApp: React.FC = () => {
   const [isOffline, setIsOffline] = useState<boolean>(() => {
     return typeof navigator !== 'undefined' ? navigator.onLine === false : false;
   });
-  const [hasCheckedInitialOnline, setHasCheckedInitialOnline] = useState<boolean>(() => {
-    return typeof navigator !== 'undefined' ? navigator.onLine === false : true;
-  });
+  const [hasCheckedInitialOnline, setHasCheckedInitialOnline] = useState<boolean>(true);
   const checkInFlightRef = useRef<boolean>(false);
+  const lastCheckAtRef = useRef<number>(0);
 
-  const runLiveConnectivityCheck = async (triggerAccountCheckIfBackOnline = false): Promise<boolean> => {
+  const runLiveConnectivityCheck = async (triggerAccountCheckIfBackOnline = false, force = false): Promise<boolean> => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setIsOffline(true);
       setHasCheckedInitialOnline(true);
       return false;
     }
+    const now = Date.now();
+    if (!force && now - lastCheckAtRef.current < 6000) {
+      return !isOffline;
+    }
     if (checkInFlightRef.current) {
       return !isOffline;
     }
     checkInFlightRef.current = true;
+    lastCheckAtRef.current = now;
     try {
       const online = await verifyInternetConnection(3500);
       setIsOffline((wasOffline) => {
@@ -999,13 +1003,13 @@ const MainApp: React.FC = () => {
   useEffect(() => {
     let isMounted = true;
 
-    const performCheck = async (reconnected = false) => {
+    const performCheck = async (reconnected = false, force = false) => {
       if (!isMounted) return;
-      await runLiveConnectivityCheck(reconnected);
+      await runLiveConnectivityCheck(reconnected, force);
     };
 
-    // 1. Immediate real-internet probe on mount so offline PWA opens never show cached dashboard
-    performCheck(false);
+    // 1. Background real-internet probe on mount (non-blocking for instant app startup)
+    performCheck(false, true);
 
     // 2. Instant offline listener & verified online listener
     const handleOffline = () => {
@@ -1015,12 +1019,12 @@ const MainApp: React.FC = () => {
     };
     const handleOnline = () => {
       if (!isMounted) return;
-      performCheck(true);
+      performCheck(true, true);
     };
     const handleVisibilityOrFocus = () => {
       if (!isMounted) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      performCheck(true);
+      performCheck(true, false);
     };
 
     window.addEventListener('offline', handleOffline);
@@ -1028,11 +1032,11 @@ const MainApp: React.FC = () => {
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
-    // 3. Background heartbeat every 10s to catch silent data exhaustion / dead Wi-Fi mid-session
+    // 3. Lightweight background heartbeat every 30s to catch silent data exhaustion / dead Wi-Fi without jitter
     const heartbeat = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      performCheck(true);
-    }, 10000);
+      performCheck(true, false);
+    }, 30000);
 
     return () => {
       isMounted = false;

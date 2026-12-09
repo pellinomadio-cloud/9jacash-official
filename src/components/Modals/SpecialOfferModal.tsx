@@ -13,6 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { copyTextToClipboard } from '../../utils/referral.ts';
 
 interface SpecialOfferModalProps {
   isOpen: boolean;
@@ -52,14 +53,14 @@ export const SpecialOfferModal: React.FC<SpecialOfferModalProps> = ({
   const fullTelegramShareText = `${telegramMessage} ${referralLink}`;
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(referralLink);
+    void copyTextToClipboard(referralLink);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const handleCopyFullMessage = () => {
     const textToCopy = platformTab === 'whatsapp' ? fullWhatsAppShareText : fullTelegramShareText;
-    navigator.clipboard.writeText(textToCopy);
+    void copyTextToClipboard(textToCopy);
     setCopiedFullMessage(true);
     setTimeout(() => setCopiedFullMessage(false), 2000);
   };

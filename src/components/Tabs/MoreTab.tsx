@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useAuth, TIER_LIMITS } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import { compressImage } from '../../utils/imageCompressor.ts';
+import { copyTextToClipboard } from '../../utils/referral.ts';
 import {
   User,
   KeyRound,
@@ -212,19 +213,19 @@ export const MoreTab: React.FC<MoreTabProps> = ({
 
   const copyFullShareMessage = () => {
     const textToCopy = sharePlatformTab === 'whatsapp' ? fullWhatsAppShareText : fullTelegramShareText;
-    navigator.clipboard.writeText(textToCopy);
+    void copyTextToClipboard(textToCopy);
     setCopiedFullMessage(true);
     setTimeout(() => setCopiedFullMessage(false), 2000);
   };
 
   const copyReferralLink = () => {
-    navigator.clipboard.writeText(referralLink);
+    void copyTextToClipboard(referralLink);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const copyReferralCode = () => {
-    navigator.clipboard.writeText(referralCode);
+    void copyTextToClipboard(referralCode);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };

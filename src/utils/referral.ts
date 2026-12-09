@@ -1,10 +1,10 @@
 /**
  * Referral utilities for Nex-PlayNG
- * Domain: nex-play.online
- * Referral links format: nex-play.online?ref=username
+ * Domain: nex-play.app
+ * Referral links format: nex-play.app?ref=username
  */
 
-export const SITE_DOMAIN = 'nex-play.online';
+export const SITE_DOMAIN = 'nex-play.app';
 export const REFERRAL_STORAGE_KEY = '9jacash_incoming_referral';
 
 /**
@@ -57,10 +57,10 @@ export const cleanReferralCodeInput = (raw: string): string => {
     return extractReferralCodeFromEmail(val);
   }
 
-  // Strip domain prefixes if user pasted e.g. nex-play.online/pellinomadio
+  // Strip domain prefixes if user pasted e.g. nex-play.app/pellinomadio or legacy nex-play.online/pellinomadio
   val = val
     .replace(/^https?:\/\/[^/]+\/?/i, '')
-    .replace(/^(?:nex-play|Nex-PlayNG)\.online\/?/i, '');
+    .replace(/^(?:www\.)?(?:nex-play|nex-playng|9jacash)\.(?:app|online|com|ng)\/?/i, '');
 
   return val.toLowerCase().replace(/[^a-z0-9._-]/g, '').trim();
 };
@@ -125,9 +125,46 @@ export const buildReferralLink = (code: string, includeProtocol = true): string 
 };
 
 /**
- * Builds a clean display link (e.g. nex-play.online?ref=james)
+ * Builds a clean display link (e.g. nex-play.app?ref=james)
  */
 export const getDisplayReferralLink = (code: string): string => {
   const cleanCode = (code || '').trim().toLowerCase();
   return `${SITE_DOMAIN}?ref=${cleanCode}`;
+};
+
+/**
+ * Safely copies text to the clipboard with a mobile/WebView textarea fallback
+ */
+export const copyTextToClipboard = async (text: string): Promise<boolean> => {
+  if (!text) return false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to legacy execCommand fallback
+  }
+
+  try {
+    if (typeof document !== 'undefined') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return copied;
+    }
+  } catch {
+    // Ignore copy fallback error
+  }
+
+  return false;
 };

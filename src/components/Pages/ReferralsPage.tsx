@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
+import { copyTextToClipboard } from '../../utils/referral.ts';
 import {
   ArrowLeft,
   Users,
@@ -44,13 +45,13 @@ export const ReferralsPage: React.FC<ReferralsPageProps> = ({ onBack }) => {
   const totalInvited = Math.max(user?.referralCount || 0, referralsList.length);
 
   const copyReferralLink = () => {
-    navigator.clipboard.writeText(referralLink);
+    void copyTextToClipboard(referralLink);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
   const copyReferralCode = () => {
-    navigator.clipboard.writeText(referralCode);
+    void copyTextToClipboard(referralCode);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
@@ -81,7 +82,7 @@ export const ReferralsPage: React.FC<ReferralsPageProps> = ({ onBack }) => {
 
   const copyFullShareText = () => {
     const textToCopy = sharePlatformTab === 'whatsapp' ? fullWhatsAppShareText : fullTelegramShareText;
-    navigator.clipboard.writeText(textToCopy);
+    void copyTextToClipboard(textToCopy);
     setCopiedFullMessage(true);
     setTimeout(() => setCopiedFullMessage(false), 2000);
   };
