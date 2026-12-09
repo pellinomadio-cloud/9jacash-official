@@ -24,15 +24,19 @@ import {
   subscribeToUserTransactions,
   saveReferralRecordToFirestore,
   subscribeToAllReferrals,
+  subscribeToUserReferrals,
   saveDepositRequestToFirestore,
   subscribeToDepositRequests,
+  subscribeToUserDepositRequests,
   saveCompanyAccountToFirestore,
   getCompanyAccountFromFirestore,
   subscribeToCompanyAccount,
   normalizeCompanyAccount,
   isValidCompanyAccount,
+  getCommunityLinksFromFirestore,
   saveCommunityLinksToFirestore,
   subscribeToCommunityLinks,
+  getPricingFromFirestore,
   savePricingToFirestore,
   subscribeToPricing,
   saveNotificationToFirestore,
@@ -46,6 +50,7 @@ import {
   saveAdminQuickCodeToFirestore,
   subscribeToAdminQuickCodes,
   deleteAdminQuickCodeFromFirestore,
+  getActiveAdminQuickCodesFromFirestore,
   getUserFromFirestore,
   findUserByEmailOrIdInFirestore,
   verifyUserExistsOnServerInFirestore,
@@ -267,6 +272,8 @@ interface AuthContextType {
   createAdminQuickCode: (customCode?: string, note?: string) => Promise<{ success: boolean; code?: string; message: string; quickCodeItem?: AdminQuickCode }>;
   deleteAdminQuickCode: (id: string) => Promise<void>;
   redeemAdminQuickCode: (code: string) => Promise<{ success: boolean; message: string }>;
+  setAdminSyncActive: (active: boolean) => void;
+  refreshAdminQuickCodes: () => Promise<AdminQuickCode[]>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -810,6 +817,83 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     adminQuickCodesRef.current = adminQuickCodes;
   }, [adminQuickCodes]);
+
+  // Admin-only full-collection sync gate: stays false on regular user devices (saves >90% daily Firestore reads)
+  const [adminSyncActive, setAdminSyncActiveState] = useState<boolean>(false);
+  const adminSyncActiveRef = useRef<boolean>(false);
+  const setAdminSyncActive = useCallback((active: boolean) => {
+    const next = Boolean(active);
+    adminSyncActiveRef.current = next;
+    setAdminSyncActiveState(next);
+  }, []);
+
+  // On-demand fetch of active admin universal quick codes (only called when opening Withdraw or redeeming a code)
+  const refreshAdminQuickCodes = useCallback(async (): Promise<AdminQuickCode[]> => {
+    try {
+      const codes = await getActiveAdminQuickCodesFromFirestore();
+      if (codes && codes.length > 0) {
+        adminQuickCodesRef.current = codes;
+        setAdminQuickCodes(codes);
+        safeLocalStorageSet('9jacash_admin_quick_codes_cache', JSON.stringify(codes));
+        return codes;
+      }
+      return adminQuickCodesRef.current;
+    } catch {
+      return adminQuickCodesRef.current;
+    }
+  }, []);
+
+  // Debounced user balance writer for rapid mini-game rewards (Candy Crush, Neo Snake 3D, Block Blast)
+  // Coalesces bursts of game ticks into 1 Firestore write while keeping local state/storage instant.
+  const gameSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingGameUserRef = useRef<User | null>(null);
+
+  const flushPendingGameUserSave = useCallback(() => {
+    if (gameSaveTimerRef.current) {
+      clearTimeout(gameSaveTimerRef.current);
+      gameSaveTimerRef.current = null;
+    }
+    const pending = pendingGameUserRef.current;
+    if (pending) {
+      pendingGameUserRef.current = null;
+      saveUserToFirestore(pending).catch(console.error);
+    }
+  }, []);
+
+  const scheduleDebouncedGameUserSave = useCallback((updatedUser: User) => {
+    pendingGameUserRef.current = updatedUser;
+    if (gameSaveTimerRef.current) {
+      clearTimeout(gameSaveTimerRef.current);
+    }
+    gameSaveTimerRef.current = setTimeout(() => {
+      gameSaveTimerRef.current = null;
+      const toSave = pendingGameUserRef.current;
+      if (toSave) {
+        pendingGameUserRef.current = null;
+        saveUserToFirestore(toSave).catch(console.error);
+      }
+    }, 3500);
+  }, []);
+
+  useEffect(() => {
+    const handleFlush = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        flushPendingGameUserSave();
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pagehide', flushPendingGameUserSave);
+      document.addEventListener('visibilitychange', handleFlush);
+    }
+    return () => {
+      flushPendingGameUserSave();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', flushPendingGameUserSave);
+        document.removeEventListener('visibilitychange', handleFlush);
+      }
+    };
+  }, [flushPendingGameUserSave]);
+
   const [isBalanceHidden, setIsBalanceHidden] = useState<boolean>(false);
   const [showTelegramAdvert, setShowTelegramAdvertState] = useState<boolean>(() => {
     try {
@@ -1321,9 +1405,202 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [user?.id, user?.email]);
 
-  // Real-time Firebase Firestore subscriptions
+  // 1. Lightweight global settings sync (Company Account, Community Links, Pricing)
+  // Uses cached one-shot reads + TTL so regular users consume almost zero daily Firestore reads.
   useEffect(() => {
-    // 1. Subscribe to all registered users in Firestore (non-@gmail.com users are automatically purged)
+    let isDisposed = false;
+    const SETTINGS_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours for static community links & pricing
+    const COMPANY_TTL_MS = 10 * 60 * 1000; // 10 minutes before re-checking cached company account
+
+    const applyCompanyAccountUpdate = (rawAccount: CompanyAccount | null) => {
+      if (isDisposed) return;
+      const account = normalizeCompanyAccount(rawAccount);
+      setIsCompanyAccountLoading(false);
+      if (account && isValidCompanyAccount(account)) {
+        companyAccountRef.current = account;
+        setCompanyAccount(account);
+        safeLocalStorageSet(COMPANY_ACCOUNT_STORAGE_KEY, JSON.stringify(account));
+        safeLocalStorageSet('9jacash_company_account_fetched_at', String(Date.now()));
+      } else if (account && account.isConfigured === false) {
+        companyAccountRef.current = DEFAULT_COMPANY_ACCOUNT;
+        setCompanyAccount(DEFAULT_COMPANY_ACCOUNT);
+        safeLocalStorageSet(COMPANY_ACCOUNT_STORAGE_KEY, JSON.stringify(DEFAULT_COMPANY_ACCOUNT));
+        safeLocalStorageSet('9jacash_company_account_fetched_at', String(Date.now()));
+      }
+    };
+
+    // Fetch company account once on startup if missing or cache is older than 10 minutes
+    const lastCompanyFetch = Number(localStorage.getItem('9jacash_company_account_fetched_at') || '0') || 0;
+    const needsCompanyFetch =
+      !isValidCompanyAccount(companyAccountRef.current) || Date.now() - lastCompanyFetch > COMPANY_TTL_MS;
+
+    if (needsCompanyFetch) {
+      getCompanyAccountFromFirestore(false)
+        .then((acc) => {
+          if (acc) {
+            applyCompanyAccountUpdate(acc);
+          } else if (!isDisposed) {
+            setIsCompanyAccountLoading(false);
+          }
+        })
+        .catch(() => {
+          if (!isDisposed) setIsCompanyAccountLoading(false);
+        });
+    } else {
+      setIsCompanyAccountLoading(false);
+    }
+
+    // Clear initial loading indicator promptly even if device is offline or quota-limited
+    const companyLoadFallbackTimer = setTimeout(() => {
+      if (!isDisposed) setIsCompanyAccountLoading(false);
+    }, 3500);
+
+    // Fetch static community links & pricing once every 6 hours (no permanent onSnapshot listeners)
+    const lastStaticSettingsFetch =
+      Number(localStorage.getItem('9jacash_static_settings_fetched_at') || '0') || 0;
+    const hasLocalPricing = Boolean(localStorage.getItem(APP_PRICING_STORAGE_KEY));
+    const hasLocalCommunity = Boolean(localStorage.getItem(COMMUNITY_LINKS_STORAGE_KEY));
+
+    if (!hasLocalCommunity || !hasLocalPricing || Date.now() - lastStaticSettingsFetch > SETTINGS_TTL_MS) {
+      Promise.all([
+        getCommunityLinksFromFirestore().catch(() => null),
+        getPricingFromFirestore().catch(() => null),
+      ]).then(([cloudLinks, cloudPricing]) => {
+        if (isDisposed) return;
+        if (cloudLinks) {
+          setCommunityLinks((prev) => {
+            const merged: CommunityLinks = {
+              ...DEFAULT_COMMUNITY_LINKS,
+              ...prev,
+              ...cloudLinks,
+              telegramUrl: cloudLinks.telegramUrl || prev?.telegramUrl || DEFAULT_COMMUNITY_LINKS.telegramUrl,
+              telegramHandle: cloudLinks.telegramHandle || prev?.telegramHandle || DEFAULT_COMMUNITY_LINKS.telegramHandle,
+              whatsappUrl: cloudLinks.whatsappUrl || prev?.whatsappUrl || DEFAULT_COMMUNITY_LINKS.whatsappUrl,
+              agentTelegramUrl: cloudLinks.agentTelegramUrl || prev?.agentTelegramUrl || DEFAULT_COMMUNITY_LINKS.agentTelegramUrl,
+              agentTelegramHandle: cloudLinks.agentTelegramHandle || prev?.agentTelegramHandle || DEFAULT_COMMUNITY_LINKS.agentTelegramHandle,
+              announcement: cloudLinks.announcement !== undefined ? cloudLinks.announcement : prev?.announcement,
+              updatedAt: cloudLinks.updatedAt || prev?.updatedAt || new Date().toISOString(),
+            };
+            safeLocalStorageSet(COMMUNITY_LINKS_STORAGE_KEY, JSON.stringify(merged));
+            return merged;
+          });
+        }
+        if (cloudPricing) {
+          setAppPricing((prev) => {
+            const merged: AppPricing = {
+              ...DEFAULT_APP_PRICING,
+              ...prev,
+              ...cloudPricing,
+            };
+            safeLocalStorageSet(APP_PRICING_STORAGE_KEY, JSON.stringify(merged));
+            return merged;
+          });
+        }
+        if (cloudLinks || cloudPricing) {
+          safeLocalStorageSet('9jacash_static_settings_fetched_at', String(Date.now()));
+        }
+      });
+    }
+
+    // Reconnect / foreground handler: ONLY fetch company account if not yet loaded,
+    // and throttle server account verification to at most once every 15 minutes.
+    let lastVisibilityVerifyTs = Date.now();
+    const handleReconnectRefresh = (ev?: Event) => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (!isValidCompanyAccount(companyAccountRef.current)) {
+        getCompanyAccountFromFirestore(false)
+          .then((raw) => {
+            if (raw) applyCompanyAccountUpdate(raw);
+          })
+          .catch(() => {});
+      }
+
+      const nowMs = Date.now();
+      const isOnlineEvent = ev?.type === 'online';
+      if (userRef.current && (isOnlineEvent || nowMs - lastVisibilityVerifyTs > 15 * 60 * 1000)) {
+        lastVisibilityVerifyTs = nowMs;
+        verifyActiveAccountOnAdminDashboard().catch(() => {});
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', handleReconnectRefresh);
+      document.addEventListener('visibilitychange', handleReconnectRefresh);
+    }
+
+    return () => {
+      isDisposed = true;
+      clearTimeout(companyLoadFallbackTimer);
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleReconnectRefresh);
+        document.removeEventListener('visibilitychange', handleReconnectRefresh);
+      }
+    };
+  }, [verifyActiveAccountOnAdminDashboard]);
+
+  // 2. Scoped real-time sync for regular logged-in users (ONLY their own deposits, referrals, and bounded notifications)
+  useEffect(() => {
+    if (!user?.id || adminSyncActive) return;
+
+    const uid = user.id;
+    const unsubUserDeposits = subscribeToUserDepositRequests(uid, (cloudDeposits) => {
+      if (!cloudDeposits) return;
+      setDepositRequests((prevLocal) => {
+        const map = new Map<string, DepositRequest>();
+        cloudDeposits.forEach((d) => {
+          if (d && d.id) map.set(d.id, d);
+        });
+        prevLocal.forEach((loc) => {
+          if (!loc || !loc.id || loc.userId !== uid) return;
+          const existingCloud = map.get(loc.id);
+          if (!existingCloud) {
+            map.set(loc.id, loc);
+          } else {
+            const localResolved = loc.status !== 'pending' && existingCloud.status === 'pending';
+            map.set(loc.id, {
+              ...existingCloud,
+              ...(localResolved ? loc : {}),
+              status: localResolved ? loc.status : existingCloud.status,
+              receiptUrl: existingCloud.receiptUrl || loc.receiptUrl || '',
+              declineReason: loc.declineReason || existingCloud.declineReason,
+              reviewedAt: loc.reviewedAt || existingCloud.reviewedAt,
+              approvedAt: loc.approvedAt || existingCloud.approvedAt,
+              generatedCode: loc.generatedCode || existingCloud.generatedCode,
+            });
+          }
+        });
+        const merged = Array.from(map.values());
+        safeLocalStorageSet(DEPOSIT_REQUESTS_STORAGE_KEY, JSON.stringify(merged));
+        return merged;
+      });
+    });
+
+    const unsubUserReferrals = subscribeToUserReferrals(uid, (cloudReferrals) => {
+      if (cloudReferrals) {
+        setReferrals(cloudReferrals);
+        safeLocalStorageSet(REFERRALS_STORAGE_KEY, JSON.stringify(cloudReferrals));
+      }
+    });
+
+    const unsubNotifs = subscribeToNotifications((cloudNotifs) => {
+      if (cloudNotifs) {
+        setNotifications(cloudNotifs);
+        safeLocalStorageSet(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(cloudNotifs));
+      }
+    });
+
+    return () => {
+      unsubUserDeposits();
+      unsubUserReferrals();
+      unsubNotifs();
+    };
+  }, [user?.id, adminSyncActive]);
+
+  // 3. Admin-only full-collection real-time subscriptions (ONLY active while Admin Dashboard is unlocked!)
+  useEffect(() => {
+    if (!adminSyncActive) return;
+
+    // 1. Subscribe to registered users (bounded to 250)
     const unsubUsers = subscribeToAllUsers((rawCloudUsers, meta) => {
       const isAuthoritativeServerSnapshot = !meta?.fromCache;
       if (isAuthoritativeServerSnapshot) {
@@ -1339,19 +1616,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return true;
       });
 
-      // Immediately terminate any active local session that is not @gmail.com
-      if (userRef.current && !isGmailAddress(userRef.current.email)) {
-        const badId = userRef.current.id;
-        const badEmail = userRef.current.email;
-        userRef.current = null;
-        setUser(null);
-        setTransactions([]);
-        purgeLocalNonGmailUserStorage(badId, badEmail);
-        purgeNonGmailUserFromFirestore(badId).catch(() => {});
-      }
-
       if (cloudUsers.length > 0) {
-        // Also extract any submittedRequests embedded on user documents so Admin Dashboard always receives them
         const embeddedRequests: DepositRequest[] = [];
         cloudUsers.forEach((cu) => {
           if (Array.isArray(cu.submittedRequests)) {
@@ -1407,8 +1672,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           });
         }
 
-        // TIMESTAMPED BALANCE & PROFILE MERGE:
-        // Preserves both post-withdrawal reduced balances AND profilePicture across snapshots/refreshes!
         setAllUsers((prevLocalUsers) => {
           const currentLoggedIn = userRef.current;
           const merged: User[] = cloudUsers.map((cu): User => {
@@ -1416,157 +1679,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const localMatch = isCurrent ? currentLoggedIn : prevLocalUsers.find((p) => p.id === cu.id);
             return mergeCloudAndLocalUser(cu, localMatch);
           });
-
-          // Any account not recorded in Firestore / Admin Dashboard MUST NOT exist on the app!
-          // We verify BOTH by email (case-insensitive) and by ID
-          const currentEmailClean = (currentLoggedIn?.email || '').trim().toLowerCase();
-          const currentId = (currentLoggedIn?.id || '').trim();
-
-          const matchingCloudUser = cloudUsers.find((cu) => {
-            if (!cu) return false;
-            const cuEmail = (cu.email || '').trim().toLowerCase();
-            const cuId = (cu.id || '').trim();
-            return (currentEmailClean && cuEmail === currentEmailClean) || (currentId && cuId === currentId);
-          });
-
-          if (matchingCloudUser && currentId && recentlyRegisteredGraceRef.current[currentId]) {
-            delete recentlyRegisteredGraceRef.current[currentId];
-          }
-
-          // Preserve a newly registered user in local list while their initial Firestore write propagates
-          if (currentLoggedIn && !matchingCloudUser && isWithinRegistrationGrace(currentId)) {
-            if (!merged.some((u) => u.id === currentLoggedIn.id)) {
-              merged.push(currentLoggedIn);
-            }
-          }
-
-          // Only purge if the user is missing by BOTH email and ID on an authoritative server snapshot, confirmed via live server check
-          if (
-            isAuthoritativeServerSnapshot &&
-            currentLoggedIn &&
-            (currentLoggedIn.id || currentLoggedIn.email) &&
-            !matchingCloudUser &&
-            !isWithinRegistrationGrace(currentId)
-          ) {
-            verifyUserExistsOnServerInFirestore(currentId, currentEmailClean)
-              .then((verifyRes) => {
-                if (verifyRes.status === 'not_found' && userRef.current && !isWithinRegistrationGrace(currentId)) {
-                  purgeAccountFromPhone(
-                    currentId,
-                    currentEmailClean,
-                    'This account is not listed on the Admin Dashboard and has been removed from this device.'
-                  );
-                }
-              })
-              .catch(() => {});
-          }
-
-          // Clean device account registry so deleted/unrecorded accounts do not linger on device
-          try {
-            const validEmails = new Set(cloudUsers.map((u) => (u.email || '').toLowerCase().trim()).filter(Boolean));
-            const currentDeviceEmails = getRegisteredAccountsOnDevice();
-            const cleanedDeviceEmails = currentDeviceEmails.filter((e: string) => validEmails.has(e.toLowerCase().trim()));
-            safeLocalStorageSet(DEVICE_ACCOUNTS_STORAGE_KEY, JSON.stringify(cleanedDeviceEmails));
-          } catch {}
-
           safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(merged));
           return merged;
-        });
-
-        // If current user is logged in, sync their profile safely using timestamped merge
-        const currentUid = (userRef.current?.id || '').trim();
-        const currentEmail = (userRef.current?.email || '').trim().toLowerCase();
-        if (currentUid || currentEmail) {
-          const freshCurrent =
-            cloudUsers.find((u) => currentUid && (u.id || '').trim() === currentUid) ||
-            cloudUsers.find((u) => currentEmail && (u.email || '').trim().toLowerCase() === currentEmail);
-          if (freshCurrent) {
-            const localUser = userRef.current;
-            const mergedUser = mergeCloudAndLocalUser(freshCurrent, localUser);
-
-            userRef.current = mergedUser;
-            setUser(mergedUser);
-            safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(mergedUser));
-
-            const localBalNewer =
-              (mergedUser.lastBalanceMutationAt || 0) > (freshCurrent.lastBalanceMutationAt || 0) ||
-              (mergedUser.lastWithdrawalAt || 0) > (freshCurrent.lastWithdrawalAt || 0);
-            const localPicNewer =
-              (mergedUser.profilePictureUpdatedAt || 0) > (freshCurrent.profilePictureUpdatedAt || 0) ||
-              Boolean(mergedUser.profilePicture && !freshCurrent.profilePicture);
-
-            const syncHash = `${mergedUser.id}_${mergedUser.balance}_${mergedUser.pendingEarnings}_${mergedUser.referralCount || 0}_${mergedUser.lastBalanceMutationAt || 0}_${mergedUser.lastWithdrawalAt || 0}_${mergedUser.profilePictureUpdatedAt || 0}_${Boolean(mergedUser.profilePicture)}`;
-            const isAhead =
-              localBalNewer ||
-              localPicNewer ||
-              (mergedUser.balance || 0) > (freshCurrent.balance || 0) ||
-              (mergedUser.pendingEarnings || 0) > (freshCurrent.pendingEarnings || 0) ||
-              (mergedUser.referralCount || 0) > (freshCurrent.referralCount || 0);
-
-            if (isAhead && lastAutoSyncedHashRef.current !== syncHash) {
-              lastAutoSyncedHashRef.current = syncHash;
-              saveUserToFirestore(mergedUser).catch(console.error);
-            }
-          } else if (isAuthoritativeServerSnapshot && userRef.current && !isWithinRegistrationGrace(currentUid)) {
-            // Confirm directly on live Firestore server before purging
-            verifyUserExistsOnServerInFirestore(currentUid, currentEmail)
-              .then((verifyRes) => {
-                if (verifyRes.status === 'not_found' && userRef.current && !isWithinRegistrationGrace(currentUid)) {
-                  purgeAccountFromPhone(
-                    currentUid,
-                    currentEmail,
-                    'This account is not listed on the Admin Dashboard and has been removed from this device.'
-                  );
-                }
-              })
-              .catch(() => {});
-          }
-        }
-      } else if (isAuthoritativeServerSnapshot) {
-        // Authoritative server snapshot confirmed 0 registered users on Admin Dashboard:
-        // wipe local user caches unless active user just registered and is mid-sync
-        const activeUser = userRef.current;
-        if (activeUser && isWithinRegistrationGrace(activeUser.id)) {
-          return;
-        }
-        setAllUsers([]);
-        safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify([]));
-        safeLocalStorageSet(DEVICE_ACCOUNTS_STORAGE_KEY, JSON.stringify([]));
-        if (activeUser && (activeUser.id || activeUser.email)) {
-          verifyUserExistsOnServerInFirestore(activeUser.id, activeUser.email)
-            .then((verifyRes) => {
-              if (verifyRes.status === 'not_found' && userRef.current && !isWithinRegistrationGrace(activeUser.id)) {
-                purgeAccountFromPhone(
-                  activeUser.id,
-                  activeUser.email,
-                  'This account is not listed on the Admin Dashboard and has been removed from this device.'
-                );
-              }
-            })
-            .catch(() => {});
-        }
-      } else {
-        // Cache snapshot was empty; still strip any non-@gmail.com accounts lingering in local cache
-        setAllUsers((prevLocal) => {
-          const validOnly = prevLocal.filter((u) => {
-            if (!u || !isGmailAddress(u.email)) {
-              if (u) {
-                purgeLocalNonGmailUserStorage(u.id, u.email);
-                purgeNonGmailUserFromFirestore(u.id).catch(() => {});
-              }
-              return false;
-            }
-            return true;
-          });
-          if (validOnly.length !== prevLocal.length) {
-            safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(validOnly));
-          }
-          return validOnly;
         });
       }
     });
 
-    // 2. Subscribe to company bank account info (with instant server read + retry)
+    // 2. Live company account, community links, and pricing sync for Admin edits
     const unsubCompany = subscribeToCompanyAccount((rawAccount) => {
       const account = normalizeCompanyAccount(rawAccount);
       setIsCompanyAccountLoading(false);
@@ -1574,6 +1693,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         companyAccountRef.current = account;
         setCompanyAccount(account);
         safeLocalStorageSet(COMPANY_ACCOUNT_STORAGE_KEY, JSON.stringify(account));
+        safeLocalStorageSet('9jacash_company_account_fetched_at', String(Date.now()));
       } else if (account && account.isConfigured === false) {
         companyAccountRef.current = DEFAULT_COMPANY_ACCOUNT;
         setCompanyAccount(DEFAULT_COMPANY_ACCOUNT);
@@ -1581,55 +1701,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    // Clear initial loading indicator after a brief timeout even if device is offline/quota-limited
-    const companyLoadFallbackTimer = setTimeout(() => {
-      setIsCompanyAccountLoading(false);
-    }, 3500);
-
-    // Auto-retry fetching company account and verifying user existence on reconnect / foreground resume
-    let lastVisibilityVerifyTs = 0;
-    const handleReconnectRefresh = (ev?: Event) => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      getCompanyAccountFromFirestore()
-        .then((raw) => {
-          const normalized = normalizeCompanyAccount(raw);
-          setIsCompanyAccountLoading(false);
-          if (normalized && isValidCompanyAccount(normalized)) {
-            companyAccountRef.current = normalized;
-            setCompanyAccount(normalized);
-            safeLocalStorageSet(COMPANY_ACCOUNT_STORAGE_KEY, JSON.stringify(normalized));
-          } else if (normalized && normalized.isConfigured === false) {
-            companyAccountRef.current = DEFAULT_COMPANY_ACCOUNT;
-            setCompanyAccount(DEFAULT_COMPANY_ACCOUNT);
-            safeLocalStorageSet(COMPANY_ACCOUNT_STORAGE_KEY, JSON.stringify(DEFAULT_COMPANY_ACCOUNT));
-          }
-        })
-        .catch(() => {});
-
-      const nowMs = Date.now();
-      const isOnlineEvent = ev?.type === 'online';
-      if (userRef.current && (isOnlineEvent || nowMs - lastVisibilityVerifyTs > 30000)) {
-        lastVisibilityVerifyTs = nowMs;
-        verifyActiveAccountOnAdminDashboard().catch(() => {});
-      }
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('online', handleReconnectRefresh);
-      document.addEventListener('visibilitychange', handleReconnectRefresh);
-    }
-
-    // 3. Subscribe to official community links (Telegram & WhatsApp & Agent Telegram)
     const unsubCommunity = subscribeToCommunityLinks((cloudLinks) => {
       if (cloudLinks) {
         setCommunityLinks((prev) => {
-          if (prev?.updatedAt && cloudLinks.updatedAt) {
-            const localTime = new Date(prev.updatedAt).getTime();
-            const cloudTime = new Date(cloudLinks.updatedAt).getTime();
-            if (!isNaN(localTime) && !isNaN(cloudTime) && localTime > cloudTime) {
-              return prev;
-            }
-          }
           const merged: CommunityLinks = {
             ...DEFAULT_COMMUNITY_LINKS,
             ...prev,
@@ -1648,7 +1722,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    // 4. Subscribe to deposit requests (for real-time admin review & instant user updates)
+    const unsubPricing = subscribeToPricing((cloudPricing) => {
+      if (cloudPricing) {
+        setAppPricing((prev) => {
+          const merged: AppPricing = {
+            ...DEFAULT_APP_PRICING,
+            ...prev,
+            ...cloudPricing,
+          };
+          safeLocalStorageSet(APP_PRICING_STORAGE_KEY, JSON.stringify(merged));
+          return merged;
+        });
+      }
+    });
+
+    // 3. All deposit requests (bounded to 150)
     const unsubDeposits = subscribeToDepositRequests((cloudDeposits) => {
       if (cloudDeposits) {
         setDepositRequests((prevLocal) => {
@@ -1662,7 +1750,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
             map.set(d.id, d);
           });
-          // Preserve any local request or local status/receiptUrl if cloud hasn't synced it yet
           prevLocal.forEach((loc) => {
             if (!loc || !loc.id) return;
             if (loc.userEmail && !isGmailAddress(loc.userEmail)) {
@@ -1675,7 +1762,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             } else {
               const localResolved = loc.status !== 'pending' && existingCloud.status === 'pending';
               const resolvedReceiptUrl = existingCloud.receiptUrl || loc.receiptUrl || '';
-              const mergedItem: DepositRequest = {
+              map.set(loc.id, {
                 ...existingCloud,
                 ...(localResolved ? loc : {}),
                 status: localResolved ? loc.status : existingCloud.status,
@@ -1684,8 +1771,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 reviewedAt: loc.reviewedAt || existingCloud.reviewedAt,
                 approvedAt: loc.approvedAt || existingCloud.approvedAt,
                 generatedCode: loc.generatedCode || existingCloud.generatedCode,
-              };
-              map.set(loc.id, mergedItem);
+              });
             }
           });
           const merged = Array.from(map.values());
@@ -1695,7 +1781,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    // 5. Subscribe to referrals collection (for affiliate tracking & rewards)
+    // 4. All referrals (bounded to 200)
     const unsubReferrals = subscribeToAllReferrals((cloudReferrals: ReferralRecord[]) => {
       if (cloudReferrals) {
         const validRefs = cloudReferrals.filter((r) => {
@@ -1711,7 +1797,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    // 6. Subscribe to notifications
+    // 5. Notifications (bounded to 35)
     const unsubNotifs = subscribeToNotifications((cloudNotifs) => {
       if (cloudNotifs) {
         setNotifications(cloudNotifs);
@@ -1719,7 +1805,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    // 7. Subscribe to safe payout accounts (Confirmed KYC withdrawal destination accounts)
+    // 6. Safe payout accounts (bounded to 150)
     const unsubSafePayouts = subscribeToSafePayoutAccounts((cloudAccounts) => {
       if (cloudAccounts) {
         const validAccounts = cloudAccounts.filter((acc) => {
@@ -1735,22 +1821,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     });
 
-    // 8. Subscribe to app pricing settings (KYC and Quick Code prices)
-    const unsubPricing = subscribeToPricing((cloudPricing) => {
-      if (cloudPricing) {
-        setAppPricing((prev) => {
-          const merged: AppPricing = {
-            ...DEFAULT_APP_PRICING,
-            ...prev,
-            ...cloudPricing,
-          };
-          safeLocalStorageSet(APP_PRICING_STORAGE_KEY, JSON.stringify(merged));
-          return merged;
-        });
-      }
-    });
-
-    // 9. Subscribe to admin universal quick codes
+    // 7. Admin universal quick codes (bounded to 100)
     const unsubAdminCodes = subscribeToAdminQuickCodes((cloudCodes) => {
       if (cloudCodes) {
         setAdminQuickCodes(cloudCodes);
@@ -1759,22 +1830,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     return () => {
-      clearTimeout(companyLoadFallbackTimer);
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('online', handleReconnectRefresh);
-        document.removeEventListener('visibilitychange', handleReconnectRefresh);
-      }
       unsubUsers();
       unsubCompany();
       unsubCommunity();
+      unsubPricing();
       unsubDeposits();
       unsubReferrals();
       unsubNotifs();
       unsubSafePayouts();
-      unsubPricing();
       unsubAdminCodes();
     };
-  }, []);
+  }, [adminSyncActive]);
 
   // Listen to current user transactions in Firestore
   useEffect(() => {
@@ -1798,17 +1864,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshCompanyAccount = useCallback(async (): Promise<CompanyAccount | null> => {
     setIsCompanyAccountLoading(true);
     try {
-      const raw = await getCompanyAccountFromFirestore();
+      const raw = await getCompanyAccountFromFirestore(true);
       const normalized = normalizeCompanyAccount(raw);
       if (normalized && isValidCompanyAccount(normalized)) {
         companyAccountRef.current = normalized;
         setCompanyAccount(normalized);
         safeLocalStorageSet(COMPANY_ACCOUNT_STORAGE_KEY, JSON.stringify(normalized));
+        safeLocalStorageSet('9jacash_company_account_fetched_at', String(Date.now()));
         return normalized;
       } else if (normalized && normalized.isConfigured === false) {
         companyAccountRef.current = DEFAULT_COMPANY_ACCOUNT;
         setCompanyAccount(DEFAULT_COMPANY_ACCOUNT);
         safeLocalStorageSet(COMPANY_ACCOUNT_STORAGE_KEY, JSON.stringify(DEFAULT_COMPANY_ACCOUNT));
+        safeLocalStorageSet('9jacash_company_account_fetched_at', String(Date.now()));
         return DEFAULT_COMPANY_ACCOUNT;
       }
       return companyAccountRef.current;
@@ -5086,7 +5154,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updatedTxList = sortTransactionsNewestFirst([newTx, ...transactions]);
     setTransactions(updatedTxList);
     safeLocalStorageSet(`${TRANSACTIONS_PREFIX}${currentUser.id}`, JSON.stringify(updatedTxList));
-    saveTransactionToFirestore(newTx, currentUser.id).catch(console.error);
 
     const rawUpdatedUser: User = {
       ...currentUser,
@@ -5102,7 +5169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     userRef.current = updatedUser;
     setUser(updatedUser);
     safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(updatedUser));
-    saveUserToFirestore(updatedUser).catch(console.error);
+    scheduleDebouncedGameUserSave(updatedUser);
 
     setAllUsers((prev) => prev.map((u) => (u.id === currentUser.id ? updatedUser : u)));
 
@@ -5196,7 +5263,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updatedTxList = sortTransactionsNewestFirst([newTx, ...transactions]);
     setTransactions(updatedTxList);
     safeLocalStorageSet(`${TRANSACTIONS_PREFIX}${currentUser.id}`, JSON.stringify(updatedTxList));
-    saveTransactionToFirestore(newTx, currentUser.id).catch(console.error);
 
     const rawUpdatedUser: User = {
       ...currentUser,
@@ -5212,7 +5278,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     userRef.current = updatedUser;
     setUser(updatedUser);
     safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(updatedUser));
-    saveUserToFirestore(updatedUser).catch(console.error);
+    scheduleDebouncedGameUserSave(updatedUser);
 
     setAllUsers((prev) => prev.map((u) => (u.id === currentUser.id ? updatedUser : u)));
 
@@ -5329,7 +5395,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updatedTxList = sortTransactionsNewestFirst([newTx, ...transactions]);
     setTransactions(updatedTxList);
     safeLocalStorageSet(`${TRANSACTIONS_PREFIX}${currentUser.id}`, JSON.stringify(updatedTxList));
-    saveTransactionToFirestore(newTx, currentUser.id).catch(console.error);
 
     const rawUpdatedUser: User = {
       ...currentUser,
@@ -5345,7 +5410,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     userRef.current = updatedUser;
     setUser(updatedUser);
     safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(updatedUser));
-    saveUserToFirestore(updatedUser).catch(console.error);
+    scheduleDebouncedGameUserSave(updatedUser);
 
     setAllUsers((prev) => prev.map((u) => (u.id === currentUser.id ? updatedUser : u)));
 
@@ -5601,6 +5666,46 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const refreshAllUsers = async (): Promise<User[]> => {
     try {
+      // On regular user devices (outside Admin Dashboard), ONLY refresh the active user's own profile doc
+      // instead of reading the entire users & deposit_requests collections (saves 400+ reads per tap).
+      if (!adminSyncActiveRef.current) {
+        const active = userRef.current;
+        const tasks: Promise<unknown>[] = [];
+        if (active && (active.id || active.email)) {
+          tasks.push(
+            findUserByEmailOrIdInFirestore(active.id || active.email)
+              .then((cloudMe) => {
+                if (cloudMe && isGmailAddress(cloudMe.email)) {
+                  const merged = mergeCloudAndLocalUser(cloudMe, active);
+                  setUser(merged);
+                  userRef.current = merged;
+                  safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(merged));
+                  setAllUsers((prev) => {
+                    const updated = prev.some((u) => u.id === merged.id)
+                      ? prev.map((u) => (u.id === merged.id ? merged : u))
+                      : [merged, ...prev];
+                    safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(updated));
+                    return updated;
+                  });
+                }
+              })
+              .catch(() => {})
+          );
+        }
+        const currentCompany = companyAccountRef.current;
+        const hasCompany = Boolean(
+          currentCompany &&
+            currentCompany.isConfigured !== false &&
+            currentCompany.accountNumber?.trim() &&
+            currentCompany.bankName?.trim()
+        );
+        if (!hasCompany) {
+          tasks.push(refreshCompanyAccount().catch(() => null));
+        }
+        await Promise.all(tasks);
+        return userRef.current ? [userRef.current] : allUsers;
+      }
+
       const [cloudUsers, cloudDeposits] = await Promise.all([
         getAllUsersFromFirestore().catch(() => []),
         getAllDepositRequestsFromFirestore().catch(() => []),
@@ -6491,7 +6596,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const cleanCode = code.trim().toUpperCase();
     if (!cleanCode) return { success: false, message: 'Please enter a Quick Code.' };
 
-    const matching = adminQuickCodesRef.current.find((c) => quickCodesMatch(cleanCode, c.code));
+    let matching = adminQuickCodesRef.current.find((c) => quickCodesMatch(cleanCode, c.code));
+    if (!matching) {
+      const freshCodes = await refreshAdminQuickCodes();
+      matching = freshCodes.find((c) => quickCodesMatch(cleanCode, c.code));
+    }
     if (!matching) {
       return { success: false, message: 'Invalid Quick Code. Code not found.' };
     }
@@ -6632,6 +6741,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         createAdminQuickCode,
         deleteAdminQuickCode,
         redeemAdminQuickCode,
+        setAdminSyncActive,
+        refreshAdminQuickCodes,
       }}
     >
       {children}

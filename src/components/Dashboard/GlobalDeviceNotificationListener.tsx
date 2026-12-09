@@ -5,7 +5,6 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import {
   subscribeToDeviceBroadcasts,
-  subscribeToNotifications,
 } from '../../services/firebase.ts';
 import {
   APP_ALERT_BANNER_EVENT,
@@ -47,7 +46,7 @@ function resolveNotificationTimestamp(notif: {
 }
 
 export const GlobalDeviceNotificationListener: React.FC = () => {
-  const { user } = useAuth();
+  const { user, notifications } = useAuth();
   const { isLight } = useTheme();
   const [activeBanner, setActiveBanner] = useState<ForegroundAppAlertPayload | null>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -96,59 +95,57 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
     };
   }, [user]);
 
-  // 2. Real-time device notification listener for the installed Nex-PlayNG app
-  // Strictly delivers each admin broadcast ONCE per device using multi-layer deduplication.
-  useEffect(() => {
-    let isActive = true;
+  const deliverBroadcastOnce = React.useCallback(async (params: {
+    id: string;
+    title: string;
+    body: string;
+    actionUrl?: string;
+    timestamp?: number | null;
+    targetPlatform?: 'all' | 'android' | 'ios';
+  }) => {
+    if (!params.id) return;
     const currentPlatform = detectDevicePlatform();
 
-    const deliverBroadcastOnce = async (params: {
-      id: string;
-      title: string;
-      body: string;
-      actionUrl?: string;
-      timestamp?: number | null;
-      targetPlatform?: 'all' | 'android' | 'ios';
-    }) => {
-      if (!isActive || !params.id) return;
+    if (
+      params.targetPlatform &&
+      params.targetPlatform !== 'all' &&
+      params.targetPlatform !== currentPlatform
+    ) {
+      return;
+    }
 
-      if (
-        params.targetPlatform &&
-        params.targetPlatform !== 'all' &&
-        params.targetPlatform !== currentPlatform
-      ) {
-        return;
-      }
+    // Skip expired/stale broadcasts (> 24h old) and mark them seen so they never re-check
+    if (params.timestamp && Date.now() - params.timestamp > BROADCAST_MAX_AGE_MS) {
+      markBroadcastAsShown(params.id);
+      return;
+    }
 
-      // Skip expired/stale broadcasts (> 24h old) and mark them seen so they never re-check
-      if (params.timestamp && Date.now() - params.timestamp > BROADCAST_MAX_AGE_MS) {
-        markBroadcastAsShown(params.id);
-        return;
-      }
+    const permission = getDeviceNotificationPermission();
+    const canNotify = permission === 'granted' || isInAppNotificationsEnabled();
+    if (!canNotify) return;
 
-      const permission = getDeviceNotificationPermission();
-      const canNotify = permission === 'granted' || isInAppNotificationsEnabled();
-      if (!canNotify) return;
+    const claimed = await claimBroadcastDeliveryOnce(params.id, params.title, params.body);
+    if (!claimed) return;
 
-      const claimed = await claimBroadcastDeliveryOnce(params.id, params.title, params.body);
-      if (!claimed || !isActive) return;
+    sendDeviceNotification(params.title || 'Nex-PlayNG', {
+      body: params.body,
+      tag: `nexplay-broadcast-${params.id}`,
+      renotify: false,
+      showForegroundBanner: true,
+      data: {
+        url: params.actionUrl || '/',
+        id: params.id,
+        broadcastId: params.id,
+      },
+    }).catch((err) => {
+      console.warn('App notification delivery error:', err);
+    });
+  }, []);
 
-      sendDeviceNotification(params.title || 'Nex-PlayNG', {
-        body: params.body,
-        tag: `nexplay-broadcast-${params.id}`,
-        renotify: false,
-        showForegroundBanner: true,
-        data: {
-          url: params.actionUrl || '/',
-          id: params.id,
-          broadcastId: params.id,
-        },
-      }).catch((err) => {
-        console.warn('App notification delivery error:', err);
-      });
-    };
+  // 2A. Real-time device notification listener (Channel A: dedicated device_broadcasts collection, limit 10)
+  useEffect(() => {
+    let isActive = true;
 
-    // Channel A: Dedicated device_broadcasts collection
     const unsubBroadcasts = subscribeToDeviceBroadcasts((broadcasts) => {
       if (!isActive || !broadcasts || broadcasts.length === 0) return;
 
@@ -165,35 +162,34 @@ export const GlobalDeviceNotificationListener: React.FC = () => {
       }
     });
 
-    // Channel B: Fallback via notifications collection (deduplicated against Channel A via shared broadcast ID)
-    const unsubNotifs = subscribeToNotifications((notifs) => {
-      if (!isActive || !notifs || notifs.length === 0) return;
-
-      for (const notif of notifs) {
-        if (!notif || !notif.id || !notif.isDevicePush) continue;
-        const ts = resolveNotificationTimestamp(notif);
-        // Never fire legacy undated notifications that have no resolvable recent timestamp
-        if (!ts) {
-          markBroadcastAsShown(notif.id);
-          continue;
-        }
-        void deliverBroadcastOnce({
-          id: notif.id,
-          title: notif.title || notif.senderLabel || 'Nex-PlayNG',
-          body: notif.desc,
-          actionUrl: notif.actionUrl || '/',
-          timestamp: ts,
-          targetPlatform: notif.targetPlatform,
-        });
-      }
-    });
-
     return () => {
       isActive = false;
       unsubBroadcasts();
-      unsubNotifs();
     };
-  }, []);
+  }, [deliverBroadcastOnce]);
+
+  // 2B. Fallback via shared AuthContext notifications (zero extra Firestore reads; deduplicated via shared broadcast ID)
+  useEffect(() => {
+    if (!notifications || notifications.length === 0) return;
+
+    for (const notif of notifications) {
+      if (!notif || !notif.id || !notif.isDevicePush) continue;
+      const ts = resolveNotificationTimestamp(notif);
+      // Never fire legacy undated notifications that have no resolvable recent timestamp
+      if (!ts) {
+        markBroadcastAsShown(notif.id);
+        continue;
+      }
+      void deliverBroadcastOnce({
+        id: notif.id,
+        title: notif.title || notif.senderLabel || 'Nex-PlayNG',
+        body: notif.desc,
+        actionUrl: notif.actionUrl || '/',
+        timestamp: ts,
+        targetPlatform: notif.targetPlatform,
+      });
+    }
+  }, [notifications, deliverBroadcastOnce]);
 
   if (!activeBanner) {
     return null;

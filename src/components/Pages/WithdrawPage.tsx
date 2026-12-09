@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import {
   ArrowLeft,
@@ -37,8 +37,13 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
   onProceedToTaxClearance,
   onProceedToMembership,
 }) => {
-  const { user, formatNaira, withdrawFunds, depositRequests, appPricing } = useAuth();
+  const { user, formatNaira, withdrawFunds, depositRequests, appPricing, refreshAdminQuickCodes } = useAuth();
   const { isLight } = useTheme();
+
+  // Fetch active universal admin quick codes on demand when user opens WithdrawPage
+  useEffect(() => {
+    refreshAdminQuickCodes().catch(() => {});
+  }, [refreshAdminQuickCodes]);
   const kycFee = Number(appPricing?.kycPrice) || 22000;
   const [selectedBank, setSelectedBank] = useState('Access Bank');
   const [selectedBankCode, setSelectedBankCode] = useState('044');

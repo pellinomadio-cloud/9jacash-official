@@ -97,6 +97,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
     appPricing,
     updateAppPricing,
     adminQuickCodes,
+    setAdminSyncActive,
   } = useAuth();
 
   const [copiedRecoveryCodeId, setCopiedRecoveryCodeId] = useState<string | null>(null);
@@ -155,24 +156,24 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
     }
   }, [appPricing]);
 
-  // Auto-sync data from Firestore on mount and periodically alongside real-time onSnapshot listeners
+  // Activate full-collection Firestore sync ONLY while Admin Dashboard is authenticated (saves >90% daily reads)
   useEffect(() => {
-    refreshAllUsers().catch(console.error);
-    const interval = setInterval(() => {
-      refreshAllUsers().catch(() => {});
-    }, 30000);
-    return () => clearInterval(interval);
-  }, []);
+    setAdminSyncActive(isAdminAuthenticated);
+    return () => {
+      setAdminSyncActive(false);
+    };
+  }, [isAdminAuthenticated, setAdminSyncActive]);
 
-  // Subscribe to real-time Nex-PlayNG Support Chat threads
+  // Subscribe to real-time Nex-PlayNG Support Chat threads ONLY after Admin authentication
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     const unsub = subscribeToAllSupportChats((threads) => {
       setSupportThreads(threads);
     });
     return () => {
       unsub();
     };
-  }, []);
+  }, [isAdminAuthenticated]);
 
   const handleSavePricing = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -913,9 +914,9 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
   const handleAdminLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (adminKeyInput.trim() === 'MACELL999') {
+      setAdminSyncActive(true);
       setIsAdminAuthenticated(true);
       setLoginError('');
-      refreshAllUsers().catch(console.error);
     } else {
       setLoginError('Invalid Key. Access Denied.');
     }

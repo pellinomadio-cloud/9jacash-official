@@ -114,6 +114,24 @@ export interface FirestoreErrorInfo {
 let isQuotaExhaustedState = false;
 let quotaResetTimer: any = null;
 
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('firestore_read_timeout'));
+    }, timeoutMs);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 export function isFirestoreQuotaExhausted(): boolean {
   return isQuotaExhaustedState;
 }
@@ -414,13 +432,16 @@ export async function verifyUserExistsOnServerInFirestore(
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { status: 'error', error: 'offline' };
   }
+  if (isFirestoreQuotaExhausted()) {
+    return { status: 'error', quotaExceeded: true, error: 'Quota exceeded.' };
+  }
 
   let confirmedServerReachable = false;
 
   try {
-    // 1. Direct server doc lookup by userId
+    // 1. Direct single-doc lookup by userId (uses standard getDoc with 4.5s timeout to save reads & prevent iOS hangs)
     if (cleanUid) {
-      const directSnap = await getDocFromServer(doc(db, USERS_COLLECTION, cleanUid));
+      const directSnap = await withTimeout(getDoc(doc(db, USERS_COLLECTION, cleanUid)), 4500);
       confirmedServerReachable = true;
       if (directSnap.exists()) {
         const valid = validateOrPurgeCloudUser(directSnap.data() as User, directSnap.id);
@@ -431,28 +452,13 @@ export async function verifyUserExistsOnServerInFirestore(
       }
     }
 
-    // 2. Direct server query by email (exact lowercase, limited to 1 doc for speed)
+    // 2. Fallback query by email (only if direct doc ID didn't exist, bounded to 1 doc)
     if (cleanEmail) {
       const qEmail = query(collection(db, USERS_COLLECTION), where('email', '==', cleanEmail), limit(1));
-      const snapEmail = await getDocsFromServer(qEmail);
+      const snapEmail = await withTimeout(getDocs(qEmail), 4500);
       confirmedServerReachable = true;
       if (!snapEmail.empty) {
         const d = snapEmail.docs[0];
-        const valid = validateOrPurgeCloudUser(d.data() as User, d.id);
-        if (valid) {
-          return { status: 'exists', user: valid };
-        }
-        return { status: 'not_found' };
-      }
-    }
-
-    // 3. Direct server query by id field (in case doc ID differed from user.id)
-    if (cleanUid) {
-      const qId = query(collection(db, USERS_COLLECTION), where('id', '==', cleanUid), limit(1));
-      const snapId = await getDocsFromServer(qId);
-      confirmedServerReachable = true;
-      if (!snapId.empty) {
-        const d = snapId.docs[0];
         const valid = validateOrPurgeCloudUser(d.data() as User, d.id);
         if (valid) {
           return { status: 'exists', user: valid };
@@ -491,7 +497,7 @@ export async function checkEmailExistsFastInFirestore(
   const lookup = (async (): Promise<'exists' | 'not_found' | 'timeout_or_error'> => {
     try {
       const qEmail = query(collection(db, USERS_COLLECTION), where('email', '==', cleanEmail), limit(1));
-      const snap = await getDocsFromServer(qEmail);
+      const snap = await getDocs(qEmail);
       if (snap.empty) return 'not_found';
       const d = snap.docs[0];
       const valid = validateOrPurgeCloudUser(d.data() as User, d.id);
@@ -515,60 +521,38 @@ export async function findUserByEmailOrIdInFirestore(identifier: string): Promis
   const raw = identifier.trim();
 
   try {
-    // 1. Direct document lookup by ID
-    const directSnap = await getDoc(doc(db, USERS_COLLECTION, raw));
+    // 1. If identifier looks like an email, run a single bounded email query first (1 read)
+    if (clean.includes('@')) {
+      const qEmail = query(collection(db, USERS_COLLECTION), where('email', '==', clean), limit(1));
+      const snapEmail = await withTimeout(getDocs(qEmail), 4500);
+      if (!snapEmail.empty) {
+        const d = snapEmail.docs[0];
+        return validateOrPurgeCloudUser(d.data() as User, d.id);
+      }
+
+      if (raw !== clean) {
+        const qEmailRaw = query(collection(db, USERS_COLLECTION), where('email', '==', raw), limit(1));
+        const snapEmailRaw = await withTimeout(getDocs(qEmailRaw), 4500);
+        if (!snapEmailRaw.empty) {
+          const d = snapEmailRaw.docs[0];
+          return validateOrPurgeCloudUser(d.data() as User, d.id);
+        }
+      }
+      return null;
+    }
+
+    // 2. Direct document lookup by ID (1 read)
+    const directSnap = await withTimeout(getDoc(doc(db, USERS_COLLECTION, raw)), 4500);
     if (directSnap.exists()) {
       return validateOrPurgeCloudUser(directSnap.data() as User, directSnap.id);
     }
 
-    // Also check lowercase ID if different
-    if (clean !== raw) {
-      const lowerSnap = await getDoc(doc(db, USERS_COLLECTION, clean));
-      if (lowerSnap.exists()) {
-        return validateOrPurgeCloudUser(lowerSnap.data() as User, lowerSnap.id);
-      }
-    }
-
-    // 2. Query by email
-    const qEmail = query(collection(db, USERS_COLLECTION), where('email', '==', clean));
-    const snapEmail = await getDocs(qEmail);
-    if (!snapEmail.empty) {
-      const d = snapEmail.docs[0];
-      return validateOrPurgeCloudUser(d.data() as User, d.id);
-    }
-
-    // Try query with raw email if differing case
-    if (raw !== clean) {
-      const qEmailRaw = query(collection(db, USERS_COLLECTION), where('email', '==', raw));
-      const snapEmailRaw = await getDocs(qEmailRaw);
-      if (!snapEmailRaw.empty) {
-        const d = snapEmailRaw.docs[0];
-        return validateOrPurgeCloudUser(d.data() as User, d.id);
-      }
-    }
-
-    // 3. Query by id field
-    const qId = query(collection(db, USERS_COLLECTION), where('id', '==', raw));
-    const snapId = await getDocs(qId);
+    // 3. Query by id field (bounded to 1 doc; never scan entire users collection)
+    const qId = query(collection(db, USERS_COLLECTION), where('id', '==', raw), limit(1));
+    const snapId = await withTimeout(getDocs(qId), 4500);
     if (!snapId.empty) {
       const d = snapId.docs[0];
       return validateOrPurgeCloudUser(d.data() as User, d.id);
-    }
-
-    // 4. Fallback inspection: scan collection case-insensitively
-    const snapAll = await getDocs(collection(db, USERS_COLLECTION));
-    for (const d of snapAll.docs) {
-      const data = d.data() as User;
-      if (!data) continue;
-      if (!isGmailAddress(data.email)) {
-        purgeNonGmailUserFromFirestore(data.id || d.id, d.id).catch(() => {});
-        continue;
-      }
-      const uEmail = (data.email || '').trim().toLowerCase();
-      const uId = (data.id || d.id || '').trim();
-      if (uEmail === clean || uId === raw || uId === clean) {
-        return { ...data, id: data.id || d.id };
-      }
     }
 
     return null;
@@ -598,9 +582,10 @@ export async function deleteUserFromFirestore(userId: string): Promise<boolean> 
 }
 
 export async function getAllUsersFromFirestore(): Promise<User[]> {
+  if (isFirestoreQuotaExhausted()) return [];
   const path = USERS_COLLECTION;
   try {
-    const snap = await getDocs(collection(db, USERS_COLLECTION));
+    const snap = await getDocs(query(collection(db, USERS_COLLECTION), limit(250)));
     const validUsers: User[] = [];
     for (const d of snap.docs) {
       const data = d.data() as User;
@@ -672,7 +657,7 @@ export function subscribeToAllUsers(
   const path = USERS_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, USERS_COLLECTION),
+      query(collection(db, USERS_COLLECTION), limit(250)),
       (snap) => {
         try {
           const validUsers: User[] = [];
@@ -792,18 +777,15 @@ export function subscribeToUserProfile(
     } catch {
       // Ignore listener setup error
     }
-  }
-
-  if (cleanEmail && isGmailAddress(cleanEmail)) {
+  } else if (cleanEmail && isGmailAddress(cleanEmail)) {
+    // Only fall back to an email query listener when userId is unavailable (saves 1 listener per user)
     try {
-      const qEmail = query(collection(db, USERS_COLLECTION), where('email', '==', cleanEmail));
+      const qEmail = query(collection(db, USERS_COLLECTION), where('email', '==', cleanEmail), limit(1));
       const unsubEmail = onSnapshot(
         qEmail,
         (snap) => {
           if (snap.empty) return;
-          // Prefer exact userId match if multiple docs exist, else first doc
-          const exact = snap.docs.find((d) => d.id === cleanUid || (d.data() as User)?.id === cleanUid);
-          const chosen = exact || snap.docs[0];
+          const chosen = snap.docs[0];
           const valid = validateOrPurgeCloudUser(chosen.data() as User, chosen.id);
           if (valid) {
             onUpdate(valid, { fromCache: Boolean(snap.metadata?.fromCache) });
@@ -848,7 +830,7 @@ export async function saveTransactionToFirestore(tx: Transaction, userId: string
 export function subscribeToUserTransactions(userId: string, onUpdate: (txs: Transaction[]) => void): Unsubscribe {
   const path = TRANSACTIONS_COLLECTION;
   try {
-    const q = query(collection(db, TRANSACTIONS_COLLECTION), where('userId', '==', userId));
+    const q = query(collection(db, TRANSACTIONS_COLLECTION), where('userId', '==', userId), limit(60));
     return onSnapshot(
       q,
       (snap) => {
@@ -936,13 +918,40 @@ export function subscribeToReferrals(onUpdate: (referrals: ReferralRecord[]) => 
   const path = REFERRALS_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, REFERRALS_COLLECTION),
+      query(collection(db, REFERRALS_COLLECTION), limit(200)),
       (snap) => {
         try {
           const records = snap.docs.map((d) => d.data() as ReferralRecord);
           onUpdate(records);
         } catch (e) {
           console.warn('Error processing referrals snapshot', e);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
+export function subscribeToUserReferrals(
+  referrerId: string,
+  onUpdate: (referrals: ReferralRecord[]) => void
+): Unsubscribe {
+  if (!referrerId) return () => {};
+  const path = REFERRALS_COLLECTION;
+  try {
+    const q = query(collection(db, REFERRALS_COLLECTION), where('referrerId', '==', referrerId), limit(100));
+    return onSnapshot(
+      q,
+      (snap) => {
+        try {
+          const records = snap.docs.map((d) => d.data() as ReferralRecord);
+          onUpdate(records);
+        } catch (e) {
+          console.warn('Error processing user referrals snapshot', e);
         }
       },
       (error) => {
@@ -1005,7 +1014,7 @@ export async function getAllDepositRequestsFromFirestore(): Promise<DepositReque
   if (isFirestoreQuotaExhausted()) return [];
   const path = DEPOSITS_COLLECTION;
   try {
-    const snap = await getDocs(collection(db, DEPOSITS_COLLECTION));
+    const snap = await getDocs(query(collection(db, DEPOSITS_COLLECTION), limit(150)));
     return snap.docs.map((d) => {
       const data = d.data() as DepositRequest;
       return {
@@ -1020,11 +1029,45 @@ export async function getAllDepositRequestsFromFirestore(): Promise<DepositReque
   }
 }
 
+export function subscribeToUserDepositRequests(
+  userId: string,
+  onUpdate: (requests: DepositRequest[]) => void
+): Unsubscribe {
+  if (!userId) return () => {};
+  const path = DEPOSITS_COLLECTION;
+  try {
+    const q = query(collection(db, DEPOSITS_COLLECTION), where('userId', '==', userId), limit(40));
+    return onSnapshot(
+      q,
+      (snap) => {
+        try {
+          const requests = snap.docs.map((d) => {
+            const data = d.data() as DepositRequest;
+            return {
+              ...data,
+              id: data.id || d.id,
+              status: data.status || 'pending',
+            };
+          });
+          onUpdate(requests);
+        } catch (e) {
+          console.warn('Error processing user deposit requests snapshot', e);
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, path);
+      }
+    );
+  } catch {
+    return () => {};
+  }
+}
+
 export function subscribeToDepositRequests(onUpdate: (requests: DepositRequest[]) => void): Unsubscribe {
   const path = DEPOSITS_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, DEPOSITS_COLLECTION),
+      query(collection(db, DEPOSITS_COLLECTION), limit(150)),
       (snap) => {
         try {
           const requests = snap.docs.map((d) => {
@@ -1113,10 +1156,16 @@ function parseRestFirestoreString(field: any): string {
   return '';
 }
 
-async function fetchCompanyAccountViaRest(): Promise<CompanyAccount | null> {
+async function fetchCompanyAccountViaRest(timeoutMs = 4500): Promise<CompanyAccount | null> {
+  if (isFirestoreQuotaExhausted()) return null;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/${SETTINGS_COLLECTION}/company_account`;
-    const res = await fetch(url, { cache: 'no-store' });
+    const res = await fetch(url, {
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined,
+    });
     if (res.status === 429) {
       setFirestoreQuotaExhausted(true);
       return null;
@@ -1138,26 +1187,27 @@ async function fetchCompanyAccountViaRest(): Promise<CompanyAccount | null> {
     return normalizeCompanyAccount(raw);
   } catch {
     return null;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }
 
-export async function getCompanyAccountFromFirestore(): Promise<CompanyAccount | null> {
+export async function getCompanyAccountFromFirestore(forceFresh = false): Promise<CompanyAccount | null> {
+  if (isFirestoreQuotaExhausted()) return null;
   const path = `${SETTINGS_COLLECTION}/company_account`;
   const docRef = doc(db, SETTINGS_COLLECTION, 'company_account');
 
-  // 1. Try direct server read first so mobile clients always get the latest saved company account
-  try {
-    const serverSnap = await getDocFromServer(docRef);
-    if (serverSnap.exists()) {
-      return normalizeCompanyAccount(serverSnap.data() as CompanyAccount);
-    }
-  } catch (serverErr) {
-    handleFirestoreError(serverErr, OperationType.GET, path);
+  // When explicit refresh is requested (or on iPhone where WebChannel may stall),
+  // prefer a single fast REST GET or bounded getDoc — never chain 3 separate server reads!
+  if (forceFresh) {
+    const restAcc = await fetchCompanyAccountViaRest(4000);
+    if (restAcc) return restAcc;
+    if (isFirestoreQuotaExhausted()) return null;
   }
 
-  // 2. Fallback to Firestore cache/standard getDoc
+  // Standard single getDoc with a 4s timeout (uses persistent IndexedDB cache when warm, server when cold)
   try {
-    const snap = await getDoc(docRef);
+    const snap = await withTimeout(getDoc(docRef), 4000);
     if (snap.exists()) {
       return normalizeCompanyAccount(snap.data() as CompanyAccount);
     }
@@ -1165,8 +1215,10 @@ export async function getCompanyAccountFromFirestore(): Promise<CompanyAccount |
     handleFirestoreError(err, OperationType.GET, path);
   }
 
-  // 3. Final fallback via direct HTTPS REST GET (bypasses stalled mobile WebChannel streams)
-  return fetchCompanyAccountViaRest();
+  if (isFirestoreQuotaExhausted()) return null;
+
+  // Fallback via direct HTTPS REST GET (bypasses stalled iOS Safari WebChannel/IndexedDB locks)
+  return fetchCompanyAccountViaRest(4000);
 }
 
 export function subscribeToCompanyAccount(onUpdate: (account: CompanyAccount | null) => void): Unsubscribe {
@@ -1176,17 +1228,8 @@ export function subscribeToCompanyAccount(onUpdate: (account: CompanyAccount | n
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let retryAttempt = 0;
 
-  // Immediate one-shot fetch in parallel so fresh phones receive the account without waiting for WebChannel
-  getCompanyAccountFromFirestore()
-    .then((account) => {
-      if (!isDisposed && account) {
-        onUpdate(account);
-      }
-    })
-    .catch(() => {});
-
   const attachListener = () => {
-    if (isDisposed) return;
+    if (isDisposed || isFirestoreQuotaExhausted()) return;
     try {
       activeUnsub = onSnapshot(
         doc(db, SETTINGS_COLLECTION, 'company_account'),
@@ -1211,18 +1254,13 @@ export function subscribeToCompanyAccount(onUpdate: (account: CompanyAccount | n
             } catch {}
             activeUnsub = null;
           }
-          // Retry listener automatically on transient mobile disconnects/backoff instead of dying permanently
-          if (!isDisposed) {
-            const delayMs = Math.min(30000, 3000 * Math.pow(2, retryAttempt));
-            retryAttempt = Math.min(retryAttempt + 1, 4);
+          // Do not spin retry loops if daily quota is exhausted
+          if (!isDisposed && !isFirestoreQuotaExhausted() && retryAttempt < 3) {
+            const delayMs = Math.min(30000, 4000 * Math.pow(2, retryAttempt));
+            retryAttempt += 1;
             if (retryTimer) clearTimeout(retryTimer);
             retryTimer = setTimeout(() => {
-              if (!isDisposed) {
-                getCompanyAccountFromFirestore()
-                  .then((account) => {
-                    if (!isDisposed && account) onUpdate(account);
-                  })
-                  .catch(() => {});
+              if (!isDisposed && !isFirestoreQuotaExhausted()) {
                 attachListener();
               }
             }, delayMs);
@@ -1248,6 +1286,18 @@ export function subscribeToCompanyAccount(onUpdate: (account: CompanyAccount | n
 }
 
 // 6. Community Links Settings Sync
+export async function getCommunityLinksFromFirestore(): Promise<CommunityLinks | null> {
+  if (isFirestoreQuotaExhausted()) return null;
+  const path = `${SETTINGS_COLLECTION}/community_links`;
+  try {
+    const snap = await withTimeout(getDoc(doc(db, SETTINGS_COLLECTION, 'community_links')), 4000);
+    return snap.exists() ? (snap.data() as CommunityLinks) : null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+    return null;
+  }
+}
+
 export async function saveCommunityLinksToFirestore(links: CommunityLinks): Promise<void> {
   if (isFirestoreQuotaExhausted()) return;
   const path = `${SETTINGS_COLLECTION}/community_links`;
@@ -1286,6 +1336,18 @@ export function subscribeToCommunityLinks(onUpdate: (links: CommunityLinks | nul
 }
 
 // 6b. App Pricing Settings Sync (KYC & Quick Code Prices)
+export async function getPricingFromFirestore(): Promise<AppPricing | null> {
+  if (isFirestoreQuotaExhausted()) return null;
+  const path = `${SETTINGS_COLLECTION}/pricing`;
+  try {
+    const snap = await withTimeout(getDoc(doc(db, SETTINGS_COLLECTION, 'pricing')), 4000);
+    return snap.exists() ? (snap.data() as AppPricing) : null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+    return null;
+  }
+}
+
 export async function savePricingToFirestore(pricing: AppPricing): Promise<void> {
   if (isFirestoreQuotaExhausted()) return;
   const path = `${SETTINGS_COLLECTION}/pricing`;
@@ -1342,7 +1404,7 @@ export function subscribeToNotifications(onUpdate: (notifs: AppNotification[]) =
   const path = NOTIFICATIONS_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, NOTIFICATIONS_COLLECTION),
+      query(collection(db, NOTIFICATIONS_COLLECTION), limit(35)),
       (snap) => {
         try {
           const notifs = snap.docs.map((d) => d.data() as AppNotification);
@@ -1389,7 +1451,7 @@ export function subscribeToSafePayoutAccounts(onUpdate: (accounts: SafeWithdrawa
   const path = SAFE_PAYOUTS_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, SAFE_PAYOUTS_COLLECTION),
+      query(collection(db, SAFE_PAYOUTS_COLLECTION), limit(150)),
       (snap) => {
         try {
           const accounts = snap.docs.map((d) => d.data() as SafeWithdrawalAccount);
@@ -1442,7 +1504,7 @@ export function subscribeToDeviceBroadcasts(onUpdate: (broadcasts: DevicePushBro
     const q = query(
       collection(db, DEVICE_BROADCASTS_COLLECTION),
       orderBy('timestamp', 'desc'),
-      limit(25)
+      limit(10)
     );
     return onSnapshot(
       q,
@@ -1493,7 +1555,7 @@ export function subscribeToDeviceSubscribers(onUpdate: (subscribers: DeviceSubsc
   const path = DEVICE_SUBSCRIBERS_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, DEVICE_SUBSCRIBERS_COLLECTION),
+      query(collection(db, DEVICE_SUBSCRIBERS_COLLECTION), limit(250)),
       (snap) => {
         try {
           const list = snap.docs.map((d) => d.data() as DeviceSubscriber);
@@ -1515,7 +1577,7 @@ export async function getDeviceSubscribersFromFirestore(): Promise<DeviceSubscri
   if (isFirestoreQuotaExhausted()) return [];
   const path = DEVICE_SUBSCRIBERS_COLLECTION;
   try {
-    const snap = await getDocs(collection(db, DEVICE_SUBSCRIBERS_COLLECTION));
+    const snap = await getDocs(query(collection(db, DEVICE_SUBSCRIBERS_COLLECTION), limit(250)));
     return snap.docs.map((d) => d.data() as DeviceSubscriber);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
@@ -1544,7 +1606,7 @@ export function subscribeToAdminQuickCodes(onUpdate: (codes: AdminQuickCode[]) =
   const path = ADMIN_QUICK_CODES_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, ADMIN_QUICK_CODES_COLLECTION),
+      query(collection(db, ADMIN_QUICK_CODES_COLLECTION), limit(100)),
       (snap) => {
         try {
           const list = snap.docs.map((d) => d.data() as AdminQuickCode);
@@ -1577,7 +1639,24 @@ export async function getAdminQuickCodesFromFirestore(): Promise<AdminQuickCode[
   if (isFirestoreQuotaExhausted()) return [];
   const path = ADMIN_QUICK_CODES_COLLECTION;
   try {
-    const snap = await getDocs(collection(db, ADMIN_QUICK_CODES_COLLECTION));
+    const snap = await getDocs(query(collection(db, ADMIN_QUICK_CODES_COLLECTION), limit(100)));
+    return snap.docs.map((d) => d.data() as AdminQuickCode);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+    return [];
+  }
+}
+
+export async function getActiveAdminQuickCodesFromFirestore(): Promise<AdminQuickCode[]> {
+  if (isFirestoreQuotaExhausted()) return [];
+  const path = ADMIN_QUICK_CODES_COLLECTION;
+  try {
+    const q = query(
+      collection(db, ADMIN_QUICK_CODES_COLLECTION),
+      where('status', '==', 'active'),
+      limit(25)
+    );
+    const snap = await withTimeout(getDocs(q), 4000);
     return snap.docs.map((d) => d.data() as AdminQuickCode);
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, path);
@@ -1939,7 +2018,7 @@ export function subscribeToAllSupportChats(
   const path = SUPPORT_CHATS_COLLECTION;
   try {
     return onSnapshot(
-      collection(db, SUPPORT_CHATS_COLLECTION),
+      query(collection(db, SUPPORT_CHATS_COLLECTION), limit(100)),
       (snap) => {
         try {
           const threads: SupportChatThread[] = [];

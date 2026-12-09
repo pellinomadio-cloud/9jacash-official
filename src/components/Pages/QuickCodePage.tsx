@@ -26,6 +26,7 @@ import { PageTransitionLoader } from '../Common/PageTransitionLoader.tsx';
 import { compressImageFile } from '../../utils/imageCompressor.ts';
 import { voiceGuide, VOICE_GUIDE_TEXT, stopAllVoiceAdvice } from '../../utils/voiceGuide.ts';
 import { sendCodePurchasedDeviceNotification } from '../../utils/deviceNotifications.ts';
+import { isFirestoreQuotaExhausted } from '../../services/firebase.ts';
 
 interface QuickCodePageProps {
   onBack: () => void;
@@ -476,43 +477,50 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
               )}
 
               {/* Notice if Company Account is loading or not configured */}
-              {!isCompanyAccountSet && (
-                <div
-                  className={`p-4 rounded-2xl border text-xs flex gap-3 items-start ${
-                    isLight
-                      ? 'bg-amber-50 border-amber-200 text-amber-950'
-                      : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                  }`}
-                >
-                  {isCompanyAccountLoading ? (
-                    <RefreshCw className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5 animate-spin" />
-                  ) : (
-                    <Clock className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
-                  )}
-                  <div className="space-y-1.5 flex-1">
-                    <p className="font-semibold">
-                      {isCompanyAccountLoading
-                        ? 'Loading payment account...'
-                        : 'Payment account not loaded yet'}
-                    </p>
-                    <p className={`text-[11px] leading-relaxed ${isLight ? 'text-amber-900/80' : 'text-stone-300'}`}>
-                      {isCompanyAccountLoading
-                        ? 'Please wait while we fetch the company payment details.'
-                        : 'Tap Refresh Account to load the company payment details.'}
-                    </p>
-                    {!isCompanyAccountLoading && (
-                      <button
-                        type="button"
-                        onClick={() => refreshCompanyAccount()}
-                        className="mt-1 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs cursor-pointer transition-colors"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Refresh Account</span>
-                      </button>
+              {!isCompanyAccountSet && (() => {
+                const quotaLimitHit = !isCompanyAccountLoading && isFirestoreQuotaExhausted();
+                return (
+                  <div
+                    className={`p-4 rounded-2xl border text-xs flex gap-3 items-start ${
+                      isLight
+                        ? 'bg-amber-50 border-amber-200 text-amber-950'
+                        : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                    }`}
+                  >
+                    {isCompanyAccountLoading ? (
+                      <RefreshCw className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5 animate-spin" />
+                    ) : (
+                      <Clock className="w-4 h-4 text-amber-500 flex-shrink-0 mt-0.5" />
                     )}
+                    <div className="space-y-1.5 flex-1">
+                      <p className="font-semibold">
+                        {isCompanyAccountLoading
+                          ? 'Loading payment account...'
+                          : quotaLimitHit
+                          ? 'Server busy — daily limit temporarily reached'
+                          : 'Payment account not loaded yet'}
+                      </p>
+                      <p className={`text-[11px] leading-relaxed ${isLight ? 'text-amber-900/80' : 'text-stone-300'}`}>
+                        {isCompanyAccountLoading
+                          ? 'Please wait while we fetch the company payment details.'
+                          : quotaLimitHit
+                          ? 'Our server daily limit was temporarily reached and resets automatically at midnight Pacific time. Please tap Refresh Account shortly.'
+                          : 'Tap Refresh Account to load the company payment details.'}
+                      </p>
+                      {!isCompanyAccountLoading && (
+                        <button
+                          type="button"
+                          onClick={() => refreshCompanyAccount()}
+                          className="mt-1 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs cursor-pointer transition-colors"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Refresh Account</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Simple Section Intro */}
               <div className="px-0.5 space-y-1">
@@ -635,17 +643,34 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                     )}
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase font-black tracking-widest text-amber-400 px-3 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 inline-block">
-                      {isCompanyAccountLoading ? 'SYNCING ACCOUNT' : 'ACCOUNT NOT LOADED'}
-                    </span>
-                    <h3 className="text-base font-bold text-white">
-                      {isCompanyAccountLoading ? 'Fetching Company Account...' : 'Company Payment Account Not Set'}
-                    </h3>
-                    <p className="text-xs text-stone-400 max-w-xs mx-auto leading-relaxed">
-                      {isCompanyAccountLoading
-                        ? 'Please wait a moment while we fetch the official company payment account.'
-                        : 'Unable to load the official company payment account on this device right now. Tap Refresh Account to try again.'}
-                    </p>
+                    {(() => {
+                      const quotaLimitHit = !isCompanyAccountLoading && isFirestoreQuotaExhausted();
+                      return (
+                        <>
+                          <span className="text-[10px] uppercase font-black tracking-widest text-amber-400 px-3 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 inline-block">
+                            {isCompanyAccountLoading
+                              ? 'SYNCING ACCOUNT'
+                              : quotaLimitHit
+                              ? 'SERVER BUSY'
+                              : 'ACCOUNT NOT LOADED'}
+                          </span>
+                          <h3 className="text-base font-bold text-white">
+                            {isCompanyAccountLoading
+                              ? 'Fetching Company Account...'
+                              : quotaLimitHit
+                              ? 'Daily Server Limit Reached'
+                              : 'Unable to Load Company Account'}
+                          </h3>
+                          <p className="text-xs text-stone-400 max-w-xs mx-auto leading-relaxed">
+                            {isCompanyAccountLoading
+                              ? 'Please wait a moment while we fetch the official company payment account.'
+                              : quotaLimitHit
+                              ? 'Our daily database limit was temporarily reached and resets automatically at midnight Pacific time. Please tap Refresh Account shortly.'
+                              : 'Unable to load the official company payment account on this device right now. Tap Refresh Account to try again.'}
+                          </p>
+                        </>
+                      );
+                    })()}
                   </div>
                   <div className="flex items-center justify-center gap-2 flex-wrap">
                     <button
