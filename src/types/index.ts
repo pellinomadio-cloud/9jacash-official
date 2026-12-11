@@ -71,6 +71,7 @@ export interface User {
   lastBalanceMutationAt?: number;
   lastWithdrawalAt?: number;
   profilePictureUpdatedAt?: number;
+  lastPaymentResetAt?: number;
   createdAt: string;
 }
 

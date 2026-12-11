@@ -52,6 +52,7 @@ import {
   ShieldAlert,
   Smartphone,
   Radio,
+  RotateCcw,
 } from 'lucide-react';
 import { compressImage } from '../../utils/imageCompressor.ts';
 import { useTheme } from '../../context/ThemeContext.tsx';
@@ -80,6 +81,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
     depositRequests,
     approveDepositRequest,
     declineDepositRequest,
+    resetUserPendingPayment,
     banUser,
     deleteUserAccount,
     setRecoveryCodeForUser,
@@ -103,6 +105,8 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
   const [copiedRecoveryCodeId, setCopiedRecoveryCodeId] = useState<string | null>(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
   const [isDeletingUser, setIsDeletingUser] = useState<boolean>(false);
+  const [confirmResetKey, setConfirmResetKey] = useState<string | null>(null);
+  const [isResettingPending, setIsResettingPending] = useState<boolean>(false);
 
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
   const [adminKeyInput, setAdminKeyInput] = useState('');
@@ -1864,6 +1868,56 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                         <span>Decline</span>
                       </button>
 
+                      {confirmResetKey === `req_${req.id}` ? (
+                        <div className="flex items-center gap-1.5 bg-amber-950/70 px-2 py-1 rounded-xl border border-amber-500/50">
+                          <span className="text-[10px] text-amber-200 font-bold">Reset to repay?</span>
+                          <button
+                            type="button"
+                            disabled={isResettingPending}
+                            onClick={async () => {
+                              setIsResettingPending(true);
+                              try {
+                                const res = await resetUserPendingPayment(req.userId, req.id);
+                                if (res.ok) {
+                                  setActionSuccessMsg(
+                                    `Reset pending ${res.labels.join(', ') || 'payment'} for ${req.userName || 'User'}. They must repay and upload a new payment receipt.`
+                                  );
+                                  setTimeout(() => setActionSuccessMsg(''), 5000);
+                                }
+                              } finally {
+                                setIsResettingPending(false);
+                                setConfirmResetKey(null);
+                              }
+                            }}
+                            className="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[10px] font-black cursor-pointer disabled:opacity-50"
+                          >
+                            {isResettingPending ? '...' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isResettingPending}
+                            onClick={() => setConfirmResetKey(null)}
+                            className="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px] font-bold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmResetKey(`req_${req.id}`)}
+                          className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                            isLight
+                              ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300'
+                              : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40'
+                          }`}
+                          title="Reset this pending payment so the user must repay and re-upload proof"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Reset</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => {
@@ -1900,11 +1954,11 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                   )}
 
                   {req.status === 'pending' && req.requestType !== 'tax_payment' && (
-                    <div className="flex gap-2 pt-1">
+                    <div className="flex gap-2 pt-1 flex-wrap sm:flex-nowrap">
                       <button
                         type="button"
                         onClick={() => setSelectedDeclineReqId(req.id)}
-                        className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                        className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
                           isLight
                             ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-300'
                             : 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30'
@@ -1914,10 +1968,60 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                         <span>Decline</span>
                       </button>
 
+                      {confirmResetKey === `req_${req.id}` ? (
+                        <div className="flex items-center gap-1.5 bg-amber-950/70 px-2.5 py-1 rounded-xl border border-amber-500/50">
+                          <span className="text-[10px] text-amber-200 font-bold">Reset so user repays?</span>
+                          <button
+                            type="button"
+                            disabled={isResettingPending}
+                            onClick={async () => {
+                              setIsResettingPending(true);
+                              try {
+                                const res = await resetUserPendingPayment(req.userId, req.id);
+                                if (res.ok) {
+                                  setActionSuccessMsg(
+                                    `Reset pending ${res.labels.join(', ') || 'payment'} for ${req.userName || 'User'}. They must repay and upload a new payment receipt.`
+                                  );
+                                  setTimeout(() => setActionSuccessMsg(''), 5000);
+                                }
+                              } finally {
+                                setIsResettingPending(false);
+                                setConfirmResetKey(null);
+                              }
+                            }}
+                            className="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[10px] font-black cursor-pointer disabled:opacity-50"
+                          >
+                            {isResettingPending ? '...' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isResettingPending}
+                            onClick={() => setConfirmResetKey(null)}
+                            className="px-2 py-1 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px] font-bold cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmResetKey(`req_${req.id}`)}
+                          className={`py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                            isLight
+                              ? 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300'
+                              : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40'
+                          }`}
+                          title="Reset this pending payment so the user must repay and re-upload proof"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Reset Payment</span>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => handleApproveDeposit(req.id)}
-                        className="flex-1 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-md shadow-emerald-600/25 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                        className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-black shadow-md shadow-emerald-600/25 transition-all flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Check className="w-3.5 h-3.5 stroke-[3]" />
                         <span>
@@ -2269,6 +2373,35 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                               WITHDRAWAL CLEARED
                             </span>
                           )}
+                          {(() => {
+                            const userPendingReqs = combinedDepositRequests.filter(
+                              (r) => r && r.userId === u.id && r.status === 'pending'
+                            );
+                            const pendingLabels = new Set<string>();
+                            userPendingReqs.forEach((r) => {
+                              const t = r.requestType || (r.planName ? 'quickcode' : 'deposit');
+                              if (t === 'quickcode') pendingLabels.add('Quick Code');
+                              else if (t === 'kyc') pendingLabels.add('KYC');
+                              else if (t === 'upgrade') pendingLabels.add('Tier Upgrade');
+                              else if (t === 'membership') pendingLabels.add('Membership');
+                              else if (t === 'partner_center') pendingLabels.add('P Center');
+                              else if (t === 'tax_payment') pendingLabels.add('Tax');
+                              else pendingLabels.add('Deposit');
+                            });
+                            if (u.kycStatus === 'pending' && !u.isKycVerified) pendingLabels.add('KYC');
+                            if (u.membershipStatus === 'pending' && !u.isMembershipPaid) pendingLabels.add('Membership');
+                            if (u.partnerCenterStatus === 'pending') pendingLabels.add('P Center');
+                            if (u.withdrawalStatus === 'tax_pending' || u.lastWithdrawal?.taxStatus === 'pending') {
+                              pendingLabels.add('Tax');
+                            }
+                            if (pendingLabels.size === 0) return null;
+                            return (
+                              <span className="text-[9px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-extrabold flex items-center gap-1 animate-pulse">
+                                <Clock className="w-2.5 h-2.5 text-amber-400" />
+                                UNDER REVIEW: {Array.from(pendingLabels).join(', ').toUpperCase()}
+                              </span>
+                            );
+                          })()}
                         </div>
                         <div className="text-[11px] text-stone-400">{u.email || 'No email'}</div>
                       </div>
@@ -2537,6 +2670,72 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                         <span>Approve Tax &amp; Disburse</span>
                       </button>
                     )}
+
+                    {/* Reset Pending Payment Under Review button (forces user to repay & re-upload payment) */}
+                    {(() => {
+                      const hasPendingUnderReview =
+                        combinedDepositRequests.some((r) => r && r.userId === u.id && r.status === 'pending') ||
+                        (u.kycStatus === 'pending' && !u.isKycVerified) ||
+                        (u.membershipStatus === 'pending' && !u.isMembershipPaid) ||
+                        u.partnerCenterStatus === 'pending' ||
+                        u.withdrawalStatus === 'tax_pending' ||
+                        u.lastWithdrawal?.taxStatus === 'pending';
+                      if (!hasPendingUnderReview) return null;
+
+                      if (confirmResetKey === `usr_${u.id}`) {
+                        return (
+                          <div className="flex items-center gap-1.5 bg-amber-950/70 p-1 rounded-lg border border-amber-500/50">
+                            <span className="text-[10px] text-amber-200 font-bold px-1">
+                              Reset pending payment?
+                            </span>
+                            <button
+                              type="button"
+                              disabled={isResettingPending}
+                              onClick={async () => {
+                                setIsResettingPending(true);
+                                try {
+                                  const res = await resetUserPendingPayment(u.id);
+                                  if (res.ok) {
+                                    setActionSuccessMsg(
+                                      `Reset pending ${res.labels.join(', ') || 'payment'} for ${u.name || u.email}. User will now need to repay and upload payment again.`
+                                    );
+                                  } else {
+                                    setActionSuccessMsg('No pending payment found to reset.');
+                                  }
+                                  setTimeout(() => setActionSuccessMsg(''), 5000);
+                                } finally {
+                                  setIsResettingPending(false);
+                                  setConfirmResetKey(null);
+                                }
+                              }}
+                              className="px-2 py-1 rounded bg-amber-500 hover:bg-amber-400 text-black text-[10px] font-black cursor-pointer transition-colors disabled:opacity-50"
+                            >
+                              {isResettingPending ? 'Resetting...' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isResettingPending}
+                              onClick={() => setConfirmResetKey(null)}
+                              className="px-2 py-1 rounded bg-stone-800 hover:bg-stone-700 text-stone-300 text-[10px] font-bold cursor-pointer transition-colors"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmResetKey(`usr_${u.id}`)}
+                          className="px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 flex items-center gap-1 cursor-pointer transition-colors"
+                          title="Reset this user's pending payment under review so they must repay and upload a fresh receipt"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                          <span>Reset Pending Payment</span>
+                        </button>
+                      );
+                    })()}
 
                     <button
                       type="button"

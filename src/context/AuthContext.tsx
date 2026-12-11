@@ -157,6 +157,10 @@ interface AuthContextType {
   ) => DepositRequest | null;
   approveDepositRequest: (requestId: string) => boolean;
   declineDepositRequest: (requestId: string, reason?: string) => boolean;
+  resetUserPendingPayment: (
+    userId: string,
+    requestId?: string
+  ) => Promise<{ ok: boolean; resetCount: number; labels: string[] }>;
   consumeQuickCode: (code: string) => boolean;
   withdrawFunds: (params: {
     bank: string;
@@ -491,25 +495,32 @@ const mergeCloudAndLocalUser = (cloudUser: User, localUser?: User | null): User 
     finalPending = 0;
   }
 
+  const localResetAt = localUser.lastPaymentResetAt || 0;
+  const cloudResetAt = cloudUser.lastPaymentResetAt || 0;
+  const cloudHasNewerPaymentReset = cloudResetAt > localResetAt;
+  const resolvedPaymentResetAt = Math.max(localResetAt, cloudResetAt) || undefined;
+
   // 3. Withdrawal state & QuickCodes resolution
   const localStatus = localUser.withdrawalStatus;
   const cloudStatus = cloudUser.withdrawalStatus;
   const localLastWdr = localUser.lastWithdrawal;
   const cloudLastWdr = cloudUser.lastWithdrawal;
 
-  let resolvedWithdrawalStatus =
-    localStatus === 'tax_pending' && cloudStatus === 'action_required'
-      ? 'tax_pending'
-      : cloudStatus || localStatus;
-  let resolvedLastWithdrawal =
-    localLastWdr?.taxStatus === 'pending' && cloudLastWdr?.taxStatus === 'action_required'
-      ? localLastWdr
-      : cloudLastWdr || localLastWdr;
+  let resolvedWithdrawalStatus = cloudHasNewerPaymentReset
+    ? cloudStatus
+    : localStatus === 'tax_pending' && cloudStatus === 'action_required'
+    ? 'tax_pending'
+    : cloudStatus || localStatus;
+  let resolvedLastWithdrawal = cloudHasNewerPaymentReset
+    ? cloudLastWdr
+    : localLastWdr?.taxStatus === 'pending' && cloudLastWdr?.taxStatus === 'action_required'
+    ? localLastWdr
+    : cloudLastWdr || localLastWdr;
   let resolvedWithdrawalAccount = cloudUser.withdrawalAccount || localUser.withdrawalAccount;
   let resolvedQuickCodes = cloudUser.quickCodes || localUser.quickCodes;
   let resolvedLastWdrAt: number | undefined = Math.max(localWdrAt, cloudWdrAt) || undefined;
 
-  if (localWdrAt > cloudWdrAt || (localHasNewerWdrRef && !cloudHasNewerWdrRef)) {
+  if (!cloudHasNewerPaymentReset && (localWdrAt > cloudWdrAt || (localHasNewerWdrRef && !cloudHasNewerWdrRef))) {
     resolvedWithdrawalStatus = localStatus;
     resolvedLastWithdrawal = localLastWdr;
     resolvedWithdrawalAccount = localUser.withdrawalAccount || cloudUser.withdrawalAccount;
@@ -523,33 +534,47 @@ const mergeCloudAndLocalUser = (cloudUser: User, localUser?: User | null): User 
     if (r && r.id) subReqMap.set(r.id, r);
   });
   (localUser.submittedRequests || []).forEach((r) => {
-    if (r && r.id) {
-      const ex = subReqMap.get(r.id);
-      subReqMap.set(r.id, ex ? mergeDepositRequestPair(ex, r) : r);
+    if (!r || !r.id) return;
+    const ex = subReqMap.get(r.id);
+    if (!ex) {
+      // Never resurrect a local pending request that was submitted before an admin payment reset
+      const reqTs = Date.parse(r.submittedAt || '') || 0;
+      if (r.status === 'pending' && resolvedPaymentResetAt && reqTs <= resolvedPaymentResetAt) {
+        return;
+      }
+      if (cloudHasNewerPaymentReset && r.status === 'pending') {
+        return;
+      }
+      subReqMap.set(r.id, r);
+    } else {
+      subReqMap.set(r.id, mergeDepositRequestPair(ex, r));
     }
   });
   const mergedSubReqs = Array.from(subReqMap.values()).slice(0, 15);
 
   const localKycStatus = localUser.kycStatus;
-  const resolvedKycStatus =
-    localKycStatus && localKycStatus !== 'pending' && cloudUser.kycStatus === 'pending'
-      ? localKycStatus
-      : cloudUser.kycStatus || localKycStatus;
+  const resolvedKycStatus = cloudHasNewerPaymentReset
+    ? cloudUser.kycStatus
+    : localKycStatus && localKycStatus !== 'pending' && cloudUser.kycStatus === 'pending'
+    ? localKycStatus
+    : cloudUser.kycStatus || localKycStatus;
 
   const localMemStatus = localUser.membershipStatus;
-  const resolvedMemStatus =
-    localMemStatus && localMemStatus !== 'pending' && cloudUser.membershipStatus === 'pending'
-      ? localMemStatus
-      : cloudUser.membershipStatus || localMemStatus;
+  const resolvedMemStatus = cloudHasNewerPaymentReset
+    ? cloudUser.membershipStatus
+    : localMemStatus && localMemStatus !== 'pending' && cloudUser.membershipStatus === 'pending'
+    ? localMemStatus
+    : cloudUser.membershipStatus || localMemStatus;
 
   const localPartnerStatus = localUser.partnerCenterStatus;
   const cloudPartnerStatus = cloudUser.partnerCenterStatus;
-  const resolvedPartnerCenterStatus =
-    cloudPartnerStatus === 'approved' || cloudPartnerStatus === 'declined'
-      ? cloudPartnerStatus
-      : localPartnerStatus === 'pending' && (!cloudPartnerStatus || cloudPartnerStatus === 'not_started')
-      ? 'pending'
-      : cloudPartnerStatus || localPartnerStatus;
+  const resolvedPartnerCenterStatus = cloudHasNewerPaymentReset
+    ? cloudPartnerStatus
+    : cloudPartnerStatus === 'approved' || cloudPartnerStatus === 'declined'
+    ? cloudPartnerStatus
+    : localPartnerStatus === 'pending' && (!cloudPartnerStatus || cloudPartnerStatus === 'not_started')
+    ? 'pending'
+    : cloudPartnerStatus || localPartnerStatus;
 
   const localChatTs =
     localUser.supportChat?.lastTimestamp ||
@@ -572,7 +597,9 @@ const mergeCloudAndLocalUser = (cloudUser: User, localUser?: User | null): User 
     membershipStatus: resolvedMemStatus,
     isPartnerCenterEnabled: cloudUser.isPartnerCenterEnabled ?? localUser.isPartnerCenterEnabled,
     partnerCenterStatus: resolvedPartnerCenterStatus,
-    partnerCenterReference: cloudUser.partnerCenterReference ?? localUser.partnerCenterReference,
+    partnerCenterReference: cloudHasNewerPaymentReset
+      ? cloudUser.partnerCenterReference
+      : cloudUser.partnerCenterReference ?? localUser.partnerCenterReference,
     partnerCenterActivatedAt: cloudUser.partnerCenterActivatedAt ?? localUser.partnerCenterActivatedAt,
     partnerCenterDeclinedReason:
       resolvedPartnerCenterStatus === 'declined'
@@ -583,6 +610,7 @@ const mergeCloudAndLocalUser = (cloudUser: User, localUser?: User | null): User 
     recoveryCode: cloudUser.recoveryCode ?? localUser.recoveryCode,
     withdrawalAccount: resolvedWithdrawalAccount,
     withdrawalStatus: resolvedWithdrawalStatus,
+    ...(resolvedPaymentResetAt ? { lastPaymentResetAt: resolvedPaymentResetAt } : {}),
     lastWithdrawal: resolvedLastWithdrawal,
     submittedRequests: mergedSubReqs,
     quickCodes: resolvedQuickCodes,
@@ -1274,6 +1302,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(merged);
             userRef.current = merged;
             safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(merged));
+            const cloudResetTs = cloudUser.lastPaymentResetAt || 0;
+            if (cloudResetTs > 0) {
+              setDepositRequests((prevReqs) => {
+                const pruned = prevReqs.filter((r) => {
+                  if (!r || r.userId !== merged.id || r.status !== 'pending') return true;
+                  const subTs = Date.parse(r.submittedAt || '') || 0;
+                  return subTs > cloudResetTs;
+                });
+                if (pruned.length !== prevReqs.length) {
+                  safeLocalStorageSet(DEPOSIT_REQUESTS_STORAGE_KEY, JSON.stringify(pruned));
+                }
+                return pruned;
+              });
+            }
             const restoredTx = getInitialTransactions(merged);
             if (restoredTx.length > 0) {
               setTransactions(restoredTx);
@@ -1319,6 +1361,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const applyIncomingProfile = (cloudUser: User) => {
       if (!cloudUser || !isGmailAddress(cloudUser.email)) return;
       const localBaseline = userRef.current;
+      const prevResetAt = localBaseline?.lastPaymentResetAt || 0;
+      const incomingResetAt = cloudUser.lastPaymentResetAt || 0;
       const merged = mergeCloudAndLocalUser(cloudUser, localBaseline);
       userRef.current = merged;
       setUser(merged);
@@ -1327,6 +1371,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const exists = prev.some((u) => u.id === merged.id);
         return exists ? prev.map((u) => (u.id === merged.id ? merged : u)) : [merged, ...prev];
       });
+      if (incomingResetAt > prevResetAt) {
+        setDepositRequests((prevReqs) => {
+          const pruned = prevReqs.filter((r) => {
+            if (!r || r.userId !== merged.id || r.status !== 'pending') return true;
+            const subTs = Date.parse(r.submittedAt || '') || 0;
+            return subTs > incomingResetAt;
+          });
+          if (pruned.length !== prevReqs.length) {
+            safeLocalStorageSet(DEPOSIT_REQUESTS_STORAGE_KEY, JSON.stringify(pruned));
+          }
+          return pruned;
+        });
+      }
     };
 
     // 1. Direct real-time Firestore single-document + email listener
@@ -1341,10 +1398,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         bc = new BroadcastChannel('9jacash_user_profile_sync');
         bc.onmessage = (ev) => {
           const payload = ev.data;
-          if (!payload || payload.type !== 'partner_center_toggle') return;
+          if (!payload) return;
           const pId = (payload.userId || '').trim();
           const pEmail = (payload.email || '').trim().toLowerCase();
-          if ((activeUid && pId === activeUid) || (activeEmail && pEmail === activeEmail)) {
+          const matchesUser = (activeUid && pId === activeUid) || (activeEmail && pEmail === activeEmail);
+          if (!matchesUser) return;
+
+          if (payload.type === 'partner_center_toggle') {
             const current = userRef.current;
             if (!current) return;
             const nextUser: User = {
@@ -1356,6 +1416,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             userRef.current = nextUser;
             setUser(nextUser);
             safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(nextUser));
+          } else if (payload.type === 'payment_reset' && payload.updatedUser) {
+            applyIncomingProfile(payload.updatedUser as User);
           }
         };
       }
@@ -1550,10 +1612,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         cloudDeposits.forEach((d) => {
           if (d && d.id) map.set(d.id, d);
         });
+        const userResetAt = userRef.current?.lastPaymentResetAt || 0;
         prevLocal.forEach((loc) => {
           if (!loc || !loc.id || loc.userId !== uid) return;
           const existingCloud = map.get(loc.id);
           if (!existingCloud) {
+            // Do not resurrect a local pending request that was cleared by an admin payment reset
+            const subTs = Date.parse(loc.submittedAt || '') || 0;
+            if (loc.status === 'pending' && userResetAt > 0 && subTs <= userResetAt) {
+              return;
+            }
             map.set(loc.id, loc);
           } else {
             const localResolved = loc.status !== 'pending' && existingCloud.status === 'pending';
@@ -3156,6 +3224,228 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (e) {
       console.error('Failed to decline deposit request', e);
       return false;
+    }
+  };
+
+  // Admin: Reset a user's pending under-review payment(s) so they must repay & upload a fresh receipt
+  const resetUserPendingPayment = async (
+    userId: string,
+    requestId?: string
+  ): Promise<{ ok: boolean; resetCount: number; labels: string[] }> => {
+    try {
+      const cleanUid = (userId || '').trim();
+      if (!cleanUid) return { ok: false, resetCount: 0, labels: [] };
+
+      const existingUsers = getAllRegisteredUsers();
+      const targetUserIdx = existingUsers.findIndex((u) => u && u.id === cleanUid);
+      const targetUser = targetUserIdx !== -1 ? existingUsers[targetUserIdx] : null;
+
+      // Determine which requestType a synthesized ID refers to (if provided)
+      const synthType =
+        requestId?.startsWith('synth_tax_')
+          ? 'tax_payment'
+          : requestId?.startsWith('synth_kyc_')
+          ? 'kyc'
+          : requestId?.startsWith('synth_mem_')
+          ? 'membership'
+          : requestId?.startsWith('synth_pc_')
+          ? 'partner_center'
+          : null;
+
+      // Gather all pending requests for this user from both depositRequests state and user.submittedRequests
+      const allPendingMap = new Map<string, DepositRequest>();
+      (depositRequests || []).forEach((r) => {
+        if (r && r.id && r.userId === cleanUid && r.status === 'pending') {
+          allPendingMap.set(r.id, r);
+        }
+      });
+      (targetUser?.submittedRequests || []).forEach((r) => {
+        if (r && r.id && r.status === 'pending' && (!r.userId || r.userId === cleanUid)) {
+          allPendingMap.set(r.id, r);
+        }
+      });
+
+      const pendingToReset: DepositRequest[] = [];
+      allPendingMap.forEach((req) => {
+        if (!requestId) {
+          pendingToReset.push(req);
+        } else if (synthType) {
+          if (req.requestType === synthType) pendingToReset.push(req);
+        } else if (req.id === requestId) {
+          pendingToReset.push(req);
+        }
+      });
+
+      const resetTypes = new Set<string>();
+      pendingToReset.forEach((r) => {
+        resetTypes.add(r.requestType || (r.planName ? 'quickcode' : 'deposit'));
+      });
+      if (synthType) {
+        resetTypes.add(synthType);
+      }
+
+      // If resetting all pending items on the user account (no specific requestId), also include any pending user-level flags
+      if (!requestId && targetUser) {
+        if (targetUser.kycStatus === 'pending' && !targetUser.isKycVerified) resetTypes.add('kyc');
+        if (targetUser.membershipStatus === 'pending' && !targetUser.isMembershipPaid) resetTypes.add('membership');
+        if (targetUser.partnerCenterStatus === 'pending') resetTypes.add('partner_center');
+        if (targetUser.withdrawalStatus === 'tax_pending' || targetUser.lastWithdrawal?.taxStatus === 'pending') {
+          resetTypes.add('tax_payment');
+        }
+      }
+
+      if (pendingToReset.length === 0 && resetTypes.size === 0) {
+        return { ok: false, resetCount: 0, labels: [] };
+      }
+
+      const idsToRemove = new Set<string>(pendingToReset.map((r) => r.id));
+      if (requestId && !requestId.startsWith('synth_')) {
+        idsToRemove.add(requestId);
+      }
+
+      const resetNowMs = Date.now();
+      const resetNowIso = new Date(resetNowMs).toISOString();
+
+      // 1. Delete pending deposit_requests documents from Firestore & local state
+      const realDocIds = Array.from(idsToRemove).filter((id) => id && !id.startsWith('synth_'));
+      await Promise.all(
+        realDocIds.map((docId) => deleteDepositRequestFromFirestore(docId).catch(() => {}))
+      );
+
+      setDepositRequests((prev) => {
+        const next = prev.filter((r) => {
+          if (!r || !r.id) return false;
+          if (idsToRemove.has(r.id)) return false;
+          // If resetting all pending payments for this user, remove any remaining pending docs for them
+          if (!requestId && r.userId === cleanUid && r.status === 'pending') return false;
+          // If resetting a synthesized type, remove any pending doc of that same type for this user
+          if (synthType && r.userId === cleanUid && r.status === 'pending' && r.requestType === synthType) {
+            return false;
+          }
+          return true;
+        });
+        safeLocalStorageSet(DEPOSIT_REQUESTS_STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
+
+      // 2. Reset pending payment flags & embedded submittedRequests on the User document
+      if (targetUser && targetUserIdx !== -1) {
+        const nextSubReqs = (targetUser.submittedRequests || []).filter((r) => {
+          if (!r || !r.id) return false;
+          if (idsToRemove.has(r.id)) return false;
+          if (!requestId && r.status === 'pending') return false;
+          if (synthType && r.status === 'pending' && r.requestType === synthType) return false;
+          return true;
+        });
+
+        const shouldResetKyc = resetTypes.has('kyc') && !targetUser.isKycVerified;
+        const shouldResetMembership = resetTypes.has('membership') && !targetUser.isMembershipPaid;
+        const shouldResetPartnerCenter =
+          resetTypes.has('partner_center') && targetUser.partnerCenterStatus !== 'approved';
+        const shouldResetTax =
+          resetTypes.has('tax_payment') &&
+          (targetUser.withdrawalStatus === 'tax_pending' || targetUser.lastWithdrawal?.taxStatus === 'pending');
+
+        const updatedTargetUser: User = {
+          ...targetUser,
+          submittedRequests: nextSubReqs,
+          lastPaymentResetAt: resetNowMs,
+          updatedAt: resetNowIso,
+          ...(shouldResetKyc
+            ? {
+                kycStatus: 'not_started' as const,
+                kycReference: undefined,
+              }
+            : {}),
+          ...(shouldResetMembership
+            ? {
+                membershipStatus: 'not_started' as const,
+                membershipReference: undefined,
+              }
+            : {}),
+          ...(shouldResetPartnerCenter
+            ? {
+                partnerCenterStatus: 'not_started' as const,
+                partnerCenterReference: undefined,
+                partnerCenterDeclinedReason: undefined,
+              }
+            : {}),
+          ...(shouldResetTax
+            ? {
+                withdrawalStatus: 'action_required' as const,
+                lastWithdrawal: targetUser.lastWithdrawal
+                  ? {
+                      ...targetUser.lastWithdrawal,
+                      taxStatus: 'action_required' as const,
+                      taxProofUrl: undefined,
+                      taxReceiptName: undefined,
+                      taxSubmittedAt: undefined,
+                      taxDeclinedReason: undefined,
+                      taxDepositRequestId: undefined,
+                    }
+                  : undefined,
+              }
+            : {}),
+        };
+
+        existingUsers[targetUserIdx] = updatedTargetUser;
+        setAllUsers([...existingUsers]);
+        safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(existingUsers));
+
+        if (userRef.current && userRef.current.id === cleanUid) {
+          userRef.current = updatedTargetUser;
+          setUser(updatedTargetUser);
+          safeLocalStorageSet(CURRENT_USER_KEY, JSON.stringify(updatedTargetUser));
+        }
+
+        await saveUserToFirestore(updatedTargetUser, { forceAttempt: true }).catch(console.error);
+
+        // Broadcast instant cross-tab update
+        try {
+          if (typeof BroadcastChannel !== 'undefined') {
+            const bc = new BroadcastChannel('9jacash_user_profile_sync');
+            bc.postMessage({
+              type: 'payment_reset',
+              userId: updatedTargetUser.id,
+              email: updatedTargetUser.email,
+              resetAt: resetNowMs,
+              updatedUser: updatedTargetUser,
+            });
+            bc.close();
+          }
+        } catch {
+          // Ignore BroadcastChannel errors
+        }
+      }
+
+      const typeLabelMap: Record<string, string> = {
+        quickcode: 'Quick Code',
+        kyc: 'KYC Verification',
+        upgrade: 'Tier Upgrade',
+        membership: 'Membership',
+        partner_center: 'Partnership Center',
+        tax_payment: '11.9% Tax Clearance',
+        deposit: 'Wallet Deposit',
+      };
+      const labels = Array.from(resetTypes).map((t) => typeLabelMap[t] || 'Payment');
+      const labelText = labels.join(', ');
+
+      sendNotificationToUser(
+        cleanUid,
+        'Pending Payment Reset — Repayment Required',
+        `Your pending ${labelText} payment under review was reset by administration. Please make a fresh payment and upload your payment receipt to proceed.`,
+        'alert',
+        { targetUserName: targetUser?.name }
+      );
+
+      return {
+        ok: true,
+        resetCount: Math.max(pendingToReset.length, resetTypes.size),
+        labels,
+      };
+    } catch (e) {
+      console.error('Failed to reset user pending payment:', e);
+      return { ok: false, resetCount: 0, labels: [] };
     }
   };
 
@@ -6696,6 +6986,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         submitDepositRequest,
         approveDepositRequest,
         declineDepositRequest,
+        resetUserPendingPayment,
         consumeQuickCode,
         withdrawFunds,
         submitTaxPayment,

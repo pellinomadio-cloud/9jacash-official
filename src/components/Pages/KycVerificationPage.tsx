@@ -57,6 +57,17 @@ export const KycVerificationPage: React.FC<KycVerificationPageProps> = ({ onBack
   const [activeRequest, setActiveRequest] = useState<DepositRequest | null>(
     existingPendingKycReq || null
   );
+
+  // If admin resets the pending KYC payment while user is viewing this screen, return live to the payment form
+  React.useEffect(() => {
+    if (existingPendingKycReq) {
+      setActiveRequest(existingPendingKycReq);
+      setStep('submitted_pending');
+    } else if (user?.kycStatus !== 'pending') {
+      setActiveRequest(null);
+      setStep('form');
+    }
+  }, [existingPendingKycReq, user?.kycStatus, user?.lastPaymentResetAt]);
   const [copiedAcc, setCopiedAcc] = useState(false);
   const [senderName, setSenderName] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);

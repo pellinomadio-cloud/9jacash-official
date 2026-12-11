@@ -114,6 +114,18 @@ export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
     user?.withdrawalStatus === 'completed' ||
     !!existingApprovedTaxReq;
 
+  // If admin resets the pending tax payment while user is on this screen, immediately reopen upload form
+  useEffect(() => {
+    if (
+      user?.lastPaymentResetAt &&
+      withdrawal?.taxStatus !== 'pending' &&
+      user?.withdrawalStatus !== 'tax_pending' &&
+      !existingPendingTaxReq
+    ) {
+      setJustSubmitted(false);
+    }
+  }, [user?.lastPaymentResetAt, withdrawal?.taxStatus, user?.withdrawalStatus, existingPendingTaxReq]);
+
   // Auto-play female voice advice on tax clearance visit
   useEffect(() => {
     const timer = setTimeout(() => {

@@ -100,8 +100,10 @@ export const PartnerCenterPage: React.FC<PartnerCenterPageProps> = ({
       setActiveRequest(existingPendingReq);
     } else if (existingApprovedReq) {
       setActiveRequest(existingApprovedReq);
+    } else {
+      setActiveRequest(null);
     }
-  }, [existingPendingReq?.id, existingApprovedReq?.id]);
+  }, [existingPendingReq?.id, existingApprovedReq?.id, user?.lastPaymentResetAt]);
 
   const handleCopy = (value: string, field: string) => {
     if (!value) return;

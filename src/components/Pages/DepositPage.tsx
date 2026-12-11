@@ -58,11 +58,23 @@ export const DepositPage: React.FC<DepositPageProps> = ({ onBack }) => {
     }
   }, [isCompanyAccountSet, refreshCompanyAccount]);
 
-  if (!user) return null;
-
   // Check if current user has any active pending request or recently declined
-  const userPendingReq = depositRequests.find((r) => r.userId === user.id && r.status === 'pending');
-  const userRecentDeclinedReq = depositRequests.find((r) => r.userId === user.id && r.status === 'declined');
+  const userPendingReq = user
+    ? depositRequests.find((r) => r.userId === user.id && r.status === 'pending')
+    : undefined;
+  const userRecentDeclinedReq = user
+    ? depositRequests.find((r) => r.userId === user.id && r.status === 'declined')
+    : undefined;
+
+  // If admin resets the pending deposit while user is viewing this screen, return live to payment form
+  React.useEffect(() => {
+    if (step === 'submitted_pending' && !userPendingReq) {
+      setActiveRequest(null);
+      setStep('amount');
+    }
+  }, [step, userPendingReq, user?.lastPaymentResetAt]);
+
+  if (!user) return null;
 
   const copyAccount = () => {
     navigator.clipboard.writeText(companyAccount.accountNumber);

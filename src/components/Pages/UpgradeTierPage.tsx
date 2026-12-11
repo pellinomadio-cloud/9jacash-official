@@ -59,6 +59,17 @@ export const UpgradeTierPage: React.FC<UpgradeTierPageProps> = ({
     pendingUpgradeReq ? 'submitted_pending' : initialStep || 'plans'
   );
   const [activeRequest, setActiveRequest] = useState<DepositRequest | null>(pendingUpgradeReq || null);
+
+  // If admin resets the pending tier upgrade payment while user is viewing this screen, return live to plans
+  React.useEffect(() => {
+    if (pendingUpgradeReq) {
+      setActiveRequest(pendingUpgradeReq);
+      setStep('submitted_pending');
+    } else if (step === 'submitted_pending') {
+      setActiveRequest(null);
+      setStep('plans');
+    }
+  }, [pendingUpgradeReq, step, user?.lastPaymentResetAt]);
   const [copied, setCopied] = useState<string | null>(null);
   const [senderName, setSenderName] = useState('');
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
