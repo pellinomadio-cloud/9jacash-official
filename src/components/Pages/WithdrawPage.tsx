@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import {
   ArrowLeft,
@@ -37,7 +37,7 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
   onProceedToTaxClearance,
   onProceedToMembership,
 }) => {
-  const { user, formatNaira, withdrawFunds, depositRequests, appPricing, refreshAdminQuickCodes } = useAuth();
+  const { user, formatNaira, withdrawFunds, depositRequests, appPricing, refreshAdminQuickCodes, hasUserWithdrawn } = useAuth();
   const { isLight } = useTheme();
 
   // Fetch active universal admin quick codes on demand when user opens WithdrawPage
@@ -45,12 +45,25 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
     refreshAdminQuickCodes().catch(() => {});
   }, [refreshAdminQuickCodes]);
   const kycFee = Number(appPricing?.kycPrice) || 22000;
+  const safeUserBalance = Number.isFinite(Number(user?.balance)) ? Number(user?.balance) : 0;
+  const isFirstWithdrawal = !hasUserWithdrawn && !user?.lastWithdrawal;
+  const hasUserEditedAmountRef = useRef(false);
+
   const [selectedBank, setSelectedBank] = useState('Access Bank');
   const [selectedBankCode, setSelectedBankCode] = useState('044');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(() =>
+    isFirstWithdrawal && safeUserBalance > 0 ? Math.floor(safeUserBalance).toString() : ''
+  );
   const [quickCode, setQuickCode] = useState('');
+
+  // Auto-fill the user's whole balance for their first withdrawal until they manually edit or reduce it
+  useEffect(() => {
+    if (isFirstWithdrawal && safeUserBalance > 0 && !hasUserEditedAmountRef.current) {
+      setAmount(Math.floor(safeUserBalance).toString());
+    }
+  }, [isFirstWithdrawal, safeUserBalance]);
   const [error, setError] = useState('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [isPendingKyc, setIsPendingKyc] = useState(false);
@@ -78,8 +91,6 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
         })
         .filter((x): x is { code: string; withdrawalsLeft: number } => Boolean(x && x.code))
     : [];
-
-  const safeUserBalance = Number.isFinite(Number(user?.balance)) ? Number(user?.balance) : 0;
 
   const hasPendingQuickCode = safeDepositRequests.some(
     (r) => r.userId === user?.id && r.requestType === 'quickcode' && r.status === 'pending'
@@ -161,6 +172,7 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
   };
 
   const setPresetPercentage = (pct: number) => {
+    hasUserEditedAmountRef.current = true;
     const val = Math.floor(safeUserBalance * pct);
     setAmount(val.toString());
   };
@@ -548,7 +560,10 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
                 max={safeUserBalance}
                 placeholder={hasPurchasedCode ? "100000" : "0.00"}
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onChange={(e) => {
+                  hasUserEditedAmountRef.current = true;
+                  setAmount(e.target.value);
+                }}
                 className={`w-full pl-9 pr-4 py-3 rounded-xl text-base font-bold focus:outline-none border ${
                   isLight
                     ? 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:border-emerald-500'
@@ -557,6 +572,11 @@ export const WithdrawPage: React.FC<WithdrawPageProps> = ({
                 required
               />
             </div>
+            {isFirstWithdrawal && safeUserBalance > 0 && (
+              <p className={`text-[10px] mt-1 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
+                Your full balance is pre-filled — you can edit or reduce the amount anytime.
+              </p>
+            )}
             {hasPurchasedCode && (
               <p className={`text-[10px] mt-1 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
                 Withdrawal requests must be at least ₦100,000.
