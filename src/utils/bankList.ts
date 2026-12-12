@@ -120,6 +120,13 @@ export const NIGERIAN_BANKS: BankItem[] = [
     "popular": true
   },
   {
+    "id": "smartcash_psb",
+    "code": "120004",
+    "name": "SMARTCASH",
+    "popular": true,
+    "aliases": ["SmartCash", "SmartCash PSB", "SmartCash Payment Service Bank", "Airtel SmartCash", "Airtel"]
+  },
+  {
     "id": "964.0",
     "code": "000025",
     "name": "Titan Trust Bank",

@@ -311,8 +311,41 @@ function renderCustomBankSvg(code: string, name: string, uid: string): React.Rea
     );
   }
 
-  // 18. Nomba / Nombank (120004, 090514)
-  if (normalizedCode === '120004' || normalizedCode === '090514' || lower.includes('nomba')) {
+  // 18a. SMARTCASH / SmartCash PSB (120004)
+  if (lower.includes('smartcash') || lower.includes('smart cash')) {
+    const gradId = `smartcash-g-${uid}`;
+    return (
+      <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#EF1923" />
+            <stop offset="100%" stopColor="#B91C1C" />
+          </linearGradient>
+        </defs>
+        <rect width="40" height="40" fill={`url(#${gradId})`} />
+        <circle cx="31" cy="9" r="3.5" fill="#FDE047" opacity="0.95" />
+        <text
+          x="20"
+          y="25.5"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="13.5"
+          fontWeight="900"
+          fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
+          letterSpacing="-0.4"
+        >
+          SC
+        </text>
+      </svg>
+    );
+  }
+
+  // 18. Nomba / Nombank (090514, 120004)
+  if (
+    lower.includes('nomba') ||
+    normalizedCode === '090514' ||
+    (normalizedCode === '120004' && !lower.includes('smartcash') && !lower.includes('smart cash'))
+  ) {
     return (
       <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
         <rect width="40" height="40" fill="#111318" />
