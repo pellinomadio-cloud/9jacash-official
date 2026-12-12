@@ -450,18 +450,18 @@ export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
             }`}>99% Done</span>
           </div>
 
-          <div className={`p-2 rounded-2xl border opacity-60 transition-all ${
+          <div className={`p-2 rounded-2xl border opacity-75 transition-all ${
             isLight ? 'bg-slate-100 border-slate-200' : 'bg-[#11131c] border-stone-800'
           }`}>
-            <div className={`w-5 h-5 mx-auto rounded-full flex items-center justify-center font-bold text-[10px] mb-1 ${
-              isLight ? 'bg-slate-300 text-slate-700' : 'bg-stone-700 text-stone-300'
+            <div className={`w-5 h-5 mx-auto rounded-full flex items-center justify-center font-black text-[10px] mb-1 ${
+              isLight ? 'bg-emerald-100 text-emerald-700' : 'bg-emerald-500/20 text-emerald-400'
             }`}>
-              4
+              ₦
             </div>
             <span className={`text-[10px] font-bold block truncate ${
-              isLight ? 'text-slate-600' : 'text-stone-400'
-            }`}>4. Disbursement</span>
-            <span className={`text-[9px] ${isLight ? 'text-slate-500' : 'text-stone-500'}`}>Final Credit</span>
+              isLight ? 'text-slate-700' : 'text-stone-200'
+            }`}>Credited</span>
+            <span className={`text-[9px] ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>Bank Payout</span>
           </div>
         </div>
       </div>
