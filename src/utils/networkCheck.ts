@@ -31,7 +31,7 @@ async function probeEndpoint(
   }
 }
 
-export async function verifyInternetConnection(timeoutMs = 3500): Promise<boolean> {
+export async function verifyInternetConnection(timeoutMs = 6500): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return false;
   }
@@ -74,7 +74,7 @@ export async function verifyInternetConnection(timeoutMs = 3500): Promise<boolea
   return probeEndpoint(
     `https://clients3.google.com/generate_204?t=${Date.now()}`,
     { method: 'GET', mode: 'no-cors' },
-    2800,
+    4500,
     false
   );
 }

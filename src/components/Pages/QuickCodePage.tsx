@@ -79,7 +79,6 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
   const plans: Plan[] = [
     { id: '1', name: '1 Withdrawal Plan', amount: appPricing?.quickCodePlan1 ?? 7800, withdrawals: 1 },
     { id: '2', name: '3 Withdrawals Plan', amount: appPricing?.quickCodePlan2 ?? 10300, withdrawals: 3 },
-    { id: '3', name: '6 Withdrawals Plan', amount: appPricing?.quickCodePlan3 ?? 15600, withdrawals: 6 },
     { id: '4', name: 'Unlimited Withdrawal Plan', amount: appPricing?.quickCodePlanUnlimited ?? 70000, withdrawals: 999 },
   ];
 

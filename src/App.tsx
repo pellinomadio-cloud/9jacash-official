@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { ThemeProvider, useTheme } from './context/ThemeContext.tsx';
 import { FloatingNairaNotes } from './components/Common/FloatingNairaNotes.tsx';
@@ -21,27 +21,49 @@ import { DeviceNotificationHandler } from './components/Dashboard/DeviceNotifica
 import { GlobalDeviceNotificationListener } from './components/Dashboard/GlobalDeviceNotificationListener.tsx';
 import { BottomNav } from './components/Dashboard/BottomNav.tsx';
 import { FloatingSupportToggle } from './components/Dashboard/FloatingSupportToggle.tsx';
-import { CommunityTab } from './components/Tabs/CommunityTab.tsx';
-import { PaymentsTab } from './components/Tabs/PaymentsTab.tsx';
-import { SupportTab } from './components/Tabs/SupportTab.tsx';
-import { MoreTab } from './components/Tabs/MoreTab.tsx';
-import { EarnPage } from './components/Pages/EarnPage.tsx';
-import { QuickCodePage } from './components/Pages/QuickCodePage.tsx';
-import { DepositPage } from './components/Pages/DepositPage.tsx';
-import { WithdrawPage } from './components/Pages/WithdrawPage.tsx';
-import { AccountDetailsPage } from './components/Pages/AccountDetailsPage.tsx';
-import { TransactionHistoryPage } from './components/Pages/TransactionHistoryPage.tsx';
-import { NotificationsPage } from './components/Pages/NotificationsPage.tsx';
-import { SettingsPage } from './components/Pages/SettingsPage.tsx';
-import { TermsPage } from './components/Pages/TermsPage.tsx';
-import { AdminDashboardPage } from './components/Pages/AdminDashboardPage.tsx';
-import { LiveChatPage } from './components/Pages/LiveChatPage.tsx';
-import { UpgradeTierPage } from './components/Pages/UpgradeTierPage.tsx';
-import { ReferralsPage } from './components/Pages/ReferralsPage.tsx';
-import { BankVerificationPage } from './components/Pages/BankVerificationPage.tsx';
-import { KycVerificationPage } from './components/Pages/KycVerificationPage.tsx';
-import { TaxClearancePage } from './components/Pages/TaxClearancePage.tsx';
-import { PartnerCenterPage } from './components/Pages/PartnerCenterPage.tsx';
+
+// Resilient lazy loader with one retry for flaky mobile connections
+function lazyNamed<M extends Record<string, any>, K extends keyof M>(
+  importer: () => Promise<M>,
+  exportName: K
+): React.LazyExoticComponent<M[K]> {
+  return React.lazy(async () => {
+    try {
+      const mod = await importer();
+      return { default: mod[exportName] };
+    } catch (firstErr) {
+      await new Promise((r) => setTimeout(r, 800));
+      try {
+        const mod = await importer();
+        return { default: mod[exportName] };
+      } catch {
+        throw firstErr;
+      }
+    }
+  });
+}
+
+const CommunityTab = lazyNamed(() => import('./components/Tabs/CommunityTab.tsx'), 'CommunityTab');
+const PaymentsTab = lazyNamed(() => import('./components/Tabs/PaymentsTab.tsx'), 'PaymentsTab');
+const SupportTab = lazyNamed(() => import('./components/Tabs/SupportTab.tsx'), 'SupportTab');
+const MoreTab = lazyNamed(() => import('./components/Tabs/MoreTab.tsx'), 'MoreTab');
+const EarnPage = lazyNamed(() => import('./components/Pages/EarnPage.tsx'), 'EarnPage');
+const QuickCodePage = lazyNamed(() => import('./components/Pages/QuickCodePage.tsx'), 'QuickCodePage');
+const DepositPage = lazyNamed(() => import('./components/Pages/DepositPage.tsx'), 'DepositPage');
+const WithdrawPage = lazyNamed(() => import('./components/Pages/WithdrawPage.tsx'), 'WithdrawPage');
+const AccountDetailsPage = lazyNamed(() => import('./components/Pages/AccountDetailsPage.tsx'), 'AccountDetailsPage');
+const TransactionHistoryPage = lazyNamed(() => import('./components/Pages/TransactionHistoryPage.tsx'), 'TransactionHistoryPage');
+const NotificationsPage = lazyNamed(() => import('./components/Pages/NotificationsPage.tsx'), 'NotificationsPage');
+const SettingsPage = lazyNamed(() => import('./components/Pages/SettingsPage.tsx'), 'SettingsPage');
+const TermsPage = lazyNamed(() => import('./components/Pages/TermsPage.tsx'), 'TermsPage');
+const AdminDashboardPage = lazyNamed(() => import('./components/Pages/AdminDashboardPage.tsx'), 'AdminDashboardPage');
+const LiveChatPage = lazyNamed(() => import('./components/Pages/LiveChatPage.tsx'), 'LiveChatPage');
+const UpgradeTierPage = lazyNamed(() => import('./components/Pages/UpgradeTierPage.tsx'), 'UpgradeTierPage');
+const ReferralsPage = lazyNamed(() => import('./components/Pages/ReferralsPage.tsx'), 'ReferralsPage');
+const BankVerificationPage = lazyNamed(() => import('./components/Pages/BankVerificationPage.tsx'), 'BankVerificationPage');
+const KycVerificationPage = lazyNamed(() => import('./components/Pages/KycVerificationPage.tsx'), 'KycVerificationPage');
+const TaxClearancePage = lazyNamed(() => import('./components/Pages/TaxClearancePage.tsx'), 'TaxClearancePage');
+const PartnerCenterPage = lazyNamed(() => import('./components/Pages/PartnerCenterPage.tsx'), 'PartnerCenterPage');
 import { Crown, ArrowRight } from 'lucide-react';
 import { PageTransitionLoader } from './components/Common/PageTransitionLoader.tsx';
 import { TelegramAdvertModal } from './components/Common/TelegramAdvertModal.tsx';
@@ -221,6 +243,16 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
         : prev;
     });
   }, [user?.supportChat]);
+
+  // Silently warm-cache the Earning page in the background once logged in online
+  // so users can still open and play Earn games if they later go offline.
+  useEffect(() => {
+    if (isOffline) return;
+    const timer = setTimeout(() => {
+      import('./components/Pages/EarnPage.tsx').catch(() => {});
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [isOffline]);
 
   const markSupportMessagesSeen = (threadToMark: SupportChatThread | null) => {
     if (!user?.id) return;
@@ -764,6 +796,16 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
           }
           onResetToHome={() => navigateTo('dashboard')}
         >
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 py-16">
+              <div className="w-9 h-9 rounded-full border-2 border-amber-400/25 border-t-amber-400 animate-spin" />
+              <p className={`text-xs font-medium ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
+                Loading...
+              </p>
+            </div>
+          }
+        >
         {/* Render Dedicated Full Page Screens if active */}
         {currentScreen === 'earn' && (
           <EarnPage
@@ -1011,6 +1053,7 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
             />
           </>
         )}
+        </Suspense>
         </AppErrorBoundary>
       </div>
     </div>
@@ -1044,7 +1087,7 @@ const MainApp: React.FC = () => {
     checkInFlightRef.current = true;
     lastCheckAtRef.current = now;
     try {
-      const online = await verifyInternetConnection(3500);
+      const online = await verifyInternetConnection(6500);
       setIsOffline((wasOffline) => {
         if (wasOffline && online && triggerAccountCheckIfBackOnline) {
           verifyActiveAccountOnAdminDashboard().catch(() => {});
@@ -1137,9 +1180,12 @@ const MainApp: React.FC = () => {
     return 'register';
   });
 
-  // If user is not authenticated yet and is offline, show OfflineScreen since login/registration requires internet
+  // If user is not authenticated yet, only show OfflineScreen when the device itself reports offline
+  // (avoids blocking brand-new users on slow 3G/4G connections whose background ping timed out).
   if (!isAuthenticated && !user) {
-    if (isOffline) {
+    const browserExplicitlyOffline =
+      typeof navigator !== 'undefined' && navigator.onLine === false;
+    if (browserExplicitlyOffline) {
       return <OfflineScreen onRetry={handleRetryConnection} />;
     }
     if (authView === 'register') {

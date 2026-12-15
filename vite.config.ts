@@ -136,13 +136,7 @@ export default defineConfig(() => {
         includeAssets: [
           'favicon.ico',
           'apple-touch-icon.png',
-          'icon.svg',
-          'icon-192.png',
-          'icon-512.png',
           'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'icon-badge.png',
           'sw-notifications.js',
         ],
         manifest: {
@@ -181,8 +175,8 @@ export default defineConfig(() => {
           type: 'module',
         },
         workbox: {
-          // Only precache static icons/manifest so HTML & JS bundles always reflect new deployments immediately
-          globPatterns: ['**/*.{ico,png,svg,webmanifest}', 'sw-notifications.js'],
+          // Keep precache tiny so brand-new devices never waste mobile bandwidth on install
+          globPatterns: ['favicon.ico', 'pwa-192x192.png', 'manifest.webmanifest', 'sw-notifications.js'],
           navigateFallback: null,
           skipWaiting: true,
           clientsClaim: true,
@@ -195,19 +189,20 @@ export default defineConfig(() => {
               urlPattern: ({ request }) => request.mode === 'navigate',
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'nexplay-pages-v1',
-                networkTimeoutSeconds: 4,
+                cacheName: 'nexplay-pages-v2',
+                networkTimeoutSeconds: 12,
                 expiration: { maxEntries: 10 },
               },
             },
             {
-              urlPattern: ({ request }) =>
-                request.destination === 'script' || request.destination === 'style',
-              handler: 'NetworkFirst',
+              // Hashed Vite JS/CSS assets are immutable: serve from cache if present, otherwise fetch cleanly with no short abort timeout
+              urlPattern: ({ url, request }) =>
+                url.pathname.startsWith('/assets/') &&
+                (request.destination === 'script' || request.destination === 'style'),
+              handler: 'CacheFirst',
               options: {
-                cacheName: 'nexplay-assets-v1',
-                networkTimeoutSeconds: 4,
-                expiration: { maxEntries: 40 },
+                cacheName: 'nexplay-assets-v2',
+                expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
               },
             },
           ],
@@ -215,12 +210,16 @@ export default defineConfig(() => {
       }),
     ],
     build: {
+      target: ['es2020', 'chrome80', 'safari13.1', 'edge80', 'firefox78'],
       chunkSizeWarningLimit: 2000,
       rollupOptions: {
         output: {
           manualChunks(id: string) {
             if (id.includes('node_modules')) {
               if (id.includes('firebase')) return 'firebase';
+              if (id.includes('three')) return 'three';
+              if (id.includes('@google/genai')) return 'genai';
+              if (id.includes('motion') || id.includes('framer-motion')) return 'motion';
               if (id.includes('lucide-react')) return 'icons';
               return 'vendor';
             }

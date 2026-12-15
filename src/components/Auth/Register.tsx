@@ -38,7 +38,7 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin }) => {
   const [pin, setPin] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [hasIncomingRef, setHasIncomingRef] = useState(false);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [isTermsOpen, setIsTermsOpen] = useState(false);
   const [error, setError] = useState('');
   const [emailTouched, setEmailTouched] = useState(false);

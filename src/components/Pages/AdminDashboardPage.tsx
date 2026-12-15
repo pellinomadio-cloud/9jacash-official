@@ -144,7 +144,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
   const [kycPriceInput, setKycPriceInput] = useState<number>(appPricing?.kycPrice ?? 22000);
   const [quickCodePlan1Input, setQuickCodePlan1Input] = useState<number>(appPricing?.quickCodePlan1 ?? 7800);
   const [quickCodePlan2Input, setQuickCodePlan2Input] = useState<number>(appPricing?.quickCodePlan2 ?? 10300);
-  const [quickCodePlan3Input, setQuickCodePlan3Input] = useState<number>(appPricing?.quickCodePlan3 ?? 15600);
   const [quickCodePlanUnlimitedInput, setQuickCodePlanUnlimitedInput] = useState<number>(appPricing?.quickCodePlanUnlimited ?? 70000);
   const [pricingSaveMsg, setPricingSaveMsg] = useState('');
   const [isSavingPricing, setIsSavingPricing] = useState(false);
@@ -155,7 +154,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
       if (appPricing.kycPrice !== undefined) setKycPriceInput(appPricing.kycPrice);
       if (appPricing.quickCodePlan1 !== undefined) setQuickCodePlan1Input(appPricing.quickCodePlan1);
       if (appPricing.quickCodePlan2 !== undefined) setQuickCodePlan2Input(appPricing.quickCodePlan2);
-      if (appPricing.quickCodePlan3 !== undefined) setQuickCodePlan3Input(appPricing.quickCodePlan3);
       if (appPricing.quickCodePlanUnlimited !== undefined) setQuickCodePlanUnlimitedInput(appPricing.quickCodePlanUnlimited);
     }
   }, [appPricing]);
@@ -187,7 +185,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
       kycPrice: Number(kycPriceInput) || 22000,
       quickCodePlan1: Number(quickCodePlan1Input) || 7800,
       quickCodePlan2: Number(quickCodePlan2Input) || 10300,
-      quickCodePlan3: Number(quickCodePlan3Input) || 15600,
+      quickCodePlan3: appPricing?.quickCodePlan3 ?? 15600,
       quickCodePlanUnlimited: Number(quickCodePlanUnlimitedInput) || 70000,
     });
     setIsSavingPricing(false);
@@ -3415,10 +3413,10 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                     <Zap className="w-4 h-4 text-amber-400" />
                     Quick Code Plans (₦)
                   </label>
-                  <span className="text-[10px] text-stone-400">4 Purchase Tiers</span>
+                  <span className="text-[10px] text-stone-400">3 Purchase Tiers</span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   <div>
                     <label className="block text-[10px] font-semibold text-stone-300 mb-1">1 Withdrawal</label>
                     <div className="relative">
@@ -3447,23 +3445,6 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                         placeholder="10300"
                         value={quickCodePlan2Input}
                         onChange={(e) => setQuickCodePlan2Input(Number(e.target.value))}
-                        className="w-full py-2 pl-6 pr-2 bg-[#14151b] border border-stone-800 rounded-xl text-white text-xs font-mono font-bold focus:border-amber-400 focus:outline-none"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[10px] font-semibold text-stone-300 mb-1">6 Withdrawals</label>
-                    <div className="relative">
-                      <span className="absolute left-2.5 top-2 text-stone-400 font-bold">₦</span>
-                      <input
-                        type="number"
-                        min="1000"
-                        step="100"
-                        placeholder="15600"
-                        value={quickCodePlan3Input}
-                        onChange={(e) => setQuickCodePlan3Input(Number(e.target.value))}
                         className="w-full py-2 pl-6 pr-2 bg-[#14151b] border border-stone-800 rounded-xl text-white text-xs font-mono font-bold focus:border-amber-400 focus:outline-none"
                         required
                       />
