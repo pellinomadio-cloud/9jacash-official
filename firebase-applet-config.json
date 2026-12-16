@@ -1,12 +1,12 @@
 {
-  "projectId": "project-2901277293043662795",
-  "appId": "1:139269929507:web:f8ada97617ed072f870f96",
-  "apiKey": "AIzaSyB4PRlRaR2yz4HH4fbi3hk3BttItITsOfQ",
-  "authDomain": "project-2901277293043662795.firebaseapp.com",
+  "projectId": "nexplay-c19dc",
+  "appId": "1:773636004337:web:4f0b6a7846e24fa9bfcc50",
+  "apiKey": "AIzaSyD2t6CeOvXrLlbBrZ2HcTJStLG2UdKfeLc",
+  "authDomain": "nexplay-c19dc.firebaseapp.com",
   "firestoreDatabaseId": "(default)",
-  "storageBucket": "project-2901277293043662795.firebasestorage.app",
-  "messagingSenderId": "139269929507",
-  "measurementId": "G-5X1T59TKH6",
+  "storageBucket": "nexplay-c19dc.firebasestorage.app",
+  "messagingSenderId": "773636004337",
+  "measurementId": "G-V8B5KM4G34",
   "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }

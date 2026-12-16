@@ -141,7 +141,7 @@ self.addEventListener('periodicsync', (event) => {
   if (event.tag === '9jacash-check-broadcasts') {
     event.waitUntil(
       fetch(
-        'https://firestore.googleapis.com/v1/projects/project-2901277293043662795/databases/(default)/documents/device_broadcasts?orderBy=timestamp%20desc&pageSize=1'
+        'https://firestore.googleapis.com/v1/projects/nexplay-c19dc/databases/(default)/documents/device_broadcasts?orderBy=timestamp%20desc&pageSize=1'
       )
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {

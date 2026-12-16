@@ -30,13 +30,13 @@ import { isGmailAddress } from '../utils/emailValidation.ts';
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 export const firebaseConfig = {
-  apiKey: "AIzaSyB4PRlRaR2yz4HH4fbi3hk3BttItITsOfQ",
-  authDomain: "project-2901277293043662795.firebaseapp.com",
-  projectId: "project-2901277293043662795",
-  storageBucket: "project-2901277293043662795.firebasestorage.app",
-  messagingSenderId: "139269929507",
-  appId: "1:139269929507:web:f8ada97617ed072f870f96",
-  measurementId: "G-5X1T59TKH6"
+  apiKey: "AIzaSyD2t6CeOvXrLlbBrZ2HcTJStLG2UdKfeLc",
+  authDomain: "nexplay-c19dc.firebaseapp.com",
+  projectId: "nexplay-c19dc",
+  storageBucket: "nexplay-c19dc.firebasestorage.app",
+  messagingSenderId: "773636004337",
+  appId: "1:773636004337:web:4f0b6a7846e24fa9bfcc50",
+  measurementId: "G-V8B5KM4G34"
 };
 
 // Initialize Firebase

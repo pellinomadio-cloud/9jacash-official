@@ -1267,6 +1267,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const lastProjectId = localStorage.getItem(ACTIVE_PROJECT_KEY);
       if (lastProjectId !== firebaseConfig.projectId) {
         localStorage.setItem(ACTIVE_PROJECT_KEY, firebaseConfig.projectId);
+        try {
+          localStorage.removeItem(COMPANY_ACCOUNT_STORAGE_KEY);
+          localStorage.removeItem('9jacash_company_account_fetched_at');
+          localStorage.removeItem('9jacash_static_settings_fetched_at');
+        } catch {}
+        companyAccountRef.current = DEFAULT_COMPANY_ACCOUNT;
+        setCompanyAccount(DEFAULT_COMPANY_ACCOUNT);
         const initialUsers = currentUserSession ? [currentUserSession] : [];
         safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(initialUsers));
         setAllUsers(initialUsers);
