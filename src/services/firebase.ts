@@ -1169,10 +1169,25 @@ async function fetchCompanyAccountViaRest(timeoutMs = 4500): Promise<CompanyAcco
       setFirestoreQuotaExhausted(true);
       return null;
     }
+    if (res.status === 404) {
+      return {
+        accountNumber: '',
+        bankName: '',
+        accountName: '',
+        isConfigured: false,
+      };
+    }
     if (!res.ok) return null;
     const json = await res.json();
     const fields = json?.fields;
-    if (!fields) return null;
+    if (!fields) {
+      return {
+        accountNumber: '',
+        bankName: '',
+        accountName: '',
+        isConfigured: false,
+      };
+    }
     const raw: Partial<CompanyAccount> = {
       accountNumber: parseRestFirestoreString(fields.accountNumber),
       bankName: parseRestFirestoreString(fields.bankName),
@@ -1196,12 +1211,28 @@ export async function getCompanyAccountFromFirestore(forceFresh = false): Promis
   const path = `${SETTINGS_COLLECTION}/company_account`;
   const docRef = doc(db, SETTINGS_COLLECTION, 'company_account');
 
-  // When explicit refresh is requested (or on iPhone where WebChannel may stall),
-  // prefer a single fast REST GET or bounded getDoc — never chain 3 separate server reads!
+  // When fresh server verification is requested (e.g. before showing payment details),
+  // ALWAYS read from live Firestore server (REST first, then getDocFromServer) and NEVER return stale IndexedDB cache.
   if (forceFresh) {
-    const restAcc = await fetchCompanyAccountViaRest(4000);
+    const restAcc = await fetchCompanyAccountViaRest(5500);
     if (restAcc) return restAcc;
     if (isFirestoreQuotaExhausted()) return null;
+
+    try {
+      const serverSnap = await withTimeout(getDocFromServer(docRef), 5000);
+      if (serverSnap.exists()) {
+        return normalizeCompanyAccount(serverSnap.data() as CompanyAccount);
+      }
+      return {
+        accountNumber: '',
+        bankName: '',
+        accountName: '',
+        isConfigured: false,
+      };
+    } catch (err) {
+      handleFirestoreError(err, OperationType.GET, path);
+      return null;
+    }
   }
 
   // Standard single getDoc with a 4s timeout (uses persistent IndexedDB cache when warm, server when cold)

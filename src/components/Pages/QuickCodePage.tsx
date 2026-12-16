@@ -63,6 +63,17 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [completedReq, setCompletedReq] = useState<DepositRequest | null>(null);
 
+  const [hasVerifiedLiveAccount, setHasVerifiedLiveAccount] = useState(false);
+  const [isVerifyingLiveAccount, setIsVerifyingLiveAccount] = useState(true);
+  const isMountedRef = React.useRef(true);
+
+  React.useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   const isCompanyAccountSet = !!(
     companyAccount &&
     companyAccount.isConfigured !== false &&
@@ -70,11 +81,49 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
     companyAccount.bankName?.trim()
   );
 
-  React.useEffect(() => {
-    if (!isCompanyAccountSet) {
-      refreshCompanyAccount().catch(() => {});
+  const verifyLiveCompanyAccount = React.useCallback(async (silent = false): Promise<boolean> => {
+    if (isMountedRef.current && !silent) {
+      setIsVerifyingLiveAccount(true);
     }
-  }, [isCompanyAccountSet, refreshCompanyAccount]);
+    try {
+      const liveAcc = await refreshCompanyAccount(true);
+      if (!isMountedRef.current) return false;
+      const verified = liveAcc !== null;
+      if (!silent || verified) {
+        setHasVerifiedLiveAccount(verified);
+      }
+      return verified;
+    } catch {
+      if (isMountedRef.current && !silent) {
+        setHasVerifiedLiveAccount(false);
+      }
+      return false;
+    } finally {
+      if (isMountedRef.current && !silent) {
+        setIsVerifyingLiveAccount(false);
+      }
+    }
+  }, [refreshCompanyAccount]);
+
+  // Always read the latest company account saved on the Admin Dashboard when opening Quick Code
+  React.useEffect(() => {
+    verifyLiveCompanyAccount(false);
+  }, [verifyLiveCompanyAccount]);
+
+  // Silently re-check live account if user returns to the payment screen before uploading a receipt
+  React.useEffect(() => {
+    if (step !== 'payment' || selectedFile || receiptUrl || isUploading) return;
+    const handleFocusOrVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      verifyLiveCompanyAccount(true);
+    };
+    window.addEventListener('focus', handleFocusOrVisible);
+    document.addEventListener('visibilitychange', handleFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', handleFocusOrVisible);
+      document.removeEventListener('visibilitychange', handleFocusOrVisible);
+    };
+  }, [step, selectedFile, receiptUrl, isUploading, verifyLiveCompanyAccount]);
 
   const plans: Plan[] = [
     { id: '1', name: '1 Withdrawal Plan', amount: appPricing?.quickCodePlan1 ?? 7800, withdrawals: 1 },
@@ -116,7 +165,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
     };
   }, []);
 
-  const handleSelectPlan = (plan: Plan) => {
+  const handleSelectPlan = async (plan: Plan) => {
     if (pendingQuickCodeReq) return;
     // Play female voice explanation on plan selection only if user hasn't purchased or submitted a pending code
     if (!hasPurchasedOrPendingCode) {
@@ -124,13 +173,20 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
     }
     setLoadingPlanTitle(plan.name);
     setIsPlanLoading(true);
-    setTimeout(() => {
-      setSelectedPlan(plan);
-      setSelectedFile(null);
-      setReceiptUrl('');
-      setStep('payment');
-      setIsPlanLoading(false);
-    }, 3000);
+    setHasVerifiedLiveAccount(false);
+
+    // Always read the latest company account saved on the Admin Dashboard BEFORE showing payment details
+    await Promise.all([
+      new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+      verifyLiveCompanyAccount(),
+    ]);
+
+    if (!isMountedRef.current) return;
+    setSelectedPlan(plan);
+    setSelectedFile(null);
+    setReceiptUrl('');
+    setStep('payment');
+    setIsPlanLoading(false);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -506,10 +562,10 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                           ? 'Our server daily limit was temporarily reached and resets automatically at midnight Pacific time. Please tap Refresh Account shortly.'
                           : 'Tap Refresh Account to load the company payment details.'}
                       </p>
-                      {!isCompanyAccountLoading && (
+                      {!isCompanyAccountLoading && !isVerifyingLiveAccount && (
                         <button
                           type="button"
-                          onClick={() => refreshCompanyAccount()}
+                          onClick={() => verifyLiveCompanyAccount()}
                           className="mt-1 inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-xs cursor-pointer transition-colors"
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
@@ -618,7 +674,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
 
           {/* STEP 2: Payment Details & Mandatory Receipt Upload */}
           {step === 'payment' && selectedPlan && (
-            !isCompanyAccountSet ? (
+            !hasVerifiedLiveAccount || isVerifyingLiveAccount || !isCompanyAccountSet ? (
               <div className="space-y-4 animate-in fade-in">
                 <div className="p-4 rounded-3xl bg-[#15161c] border border-amber-500/40 space-y-3">
                   <div className="flex items-center justify-between border-b border-stone-800 pb-2">
@@ -635,7 +691,7 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
 
                 <div className="p-6 rounded-3xl bg-[#15161c] border border-amber-500/30 text-center space-y-4 shadow-xl">
                   <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                    {isCompanyAccountLoading ? (
+                    {isVerifyingLiveAccount || isCompanyAccountLoading ? (
                       <RefreshCw className="w-7 h-7 animate-spin" />
                     ) : (
                       <Clock className="w-7 h-7 animate-pulse" />
@@ -643,29 +699,37 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                   </div>
                   <div className="space-y-1">
                     {(() => {
-                      const quotaLimitHit = !isCompanyAccountLoading && isFirestoreQuotaExhausted();
+                      const isChecking = isVerifyingLiveAccount || isCompanyAccountLoading;
+                      const quotaLimitHit = !isChecking && isFirestoreQuotaExhausted();
+                      const unconfiguredOnServer = !isChecking && hasVerifiedLiveAccount && !isCompanyAccountSet;
                       return (
                         <>
                           <span className="text-[10px] uppercase font-black tracking-widest text-amber-400 px-3 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 inline-block">
-                            {isCompanyAccountLoading
-                              ? 'SYNCING ACCOUNT'
+                            {isChecking
+                              ? 'VERIFYING LATEST ACCOUNT'
                               : quotaLimitHit
                               ? 'SERVER BUSY'
-                              : 'ACCOUNT NOT LOADED'}
+                              : unconfiguredOnServer
+                              ? 'NO ACCOUNT SET'
+                              : 'VERIFICATION NEEDED'}
                           </span>
                           <h3 className="text-base font-bold text-white">
-                            {isCompanyAccountLoading
-                              ? 'Fetching Company Account...'
+                            {isChecking
+                              ? 'Fetching Latest Company Account...'
                               : quotaLimitHit
                               ? 'Daily Server Limit Reached'
-                              : 'Unable to Load Company Account'}
+                              : unconfiguredOnServer
+                              ? 'Company Account Temporarily Unavailable'
+                              : 'Unable to Verify Latest Account'}
                           </h3>
                           <p className="text-xs text-stone-400 max-w-xs mx-auto leading-relaxed">
-                            {isCompanyAccountLoading
-                              ? 'Please wait a moment while we fetch the official company payment account.'
+                            {isChecking
+                              ? 'Please wait a moment while we confirm the latest official company payment account.'
                               : quotaLimitHit
                               ? 'Our daily database limit was temporarily reached and resets automatically at midnight Pacific time. Please tap Refresh Account shortly.'
-                              : 'Unable to load the official company payment account on this device right now. Tap Refresh Account to try again.'}
+                              : unconfiguredOnServer
+                              ? 'The admin has not set an active payment account right now. Please check back shortly or tap Refresh Account.'
+                              : 'For your safety, we must confirm the latest active payment account before showing bank details. Please check your internet and tap Refresh Account.'}
                           </p>
                         </>
                       );
@@ -674,11 +738,11 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
                   <div className="flex items-center justify-center gap-2 flex-wrap">
                     <button
                       type="button"
-                      onClick={() => refreshCompanyAccount()}
-                      disabled={isCompanyAccountLoading}
+                      onClick={() => verifyLiveCompanyAccount()}
+                      disabled={isVerifyingLiveAccount || isCompanyAccountLoading}
                       className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-black text-xs font-extrabold transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 ${isCompanyAccountLoading ? 'animate-spin' : ''}`} />
+                      <RefreshCw className={`w-3.5 h-3.5 ${isVerifyingLiveAccount || isCompanyAccountLoading ? 'animate-spin' : ''}`} />
                       <span>Refresh Account</span>
                     </button>
                     <button
@@ -827,17 +891,32 @@ export const QuickCodePage: React.FC<QuickCodePageProps> = ({ onBack, onGoToWith
               <div className={`p-5 rounded-3xl border space-y-3 shadow-lg ${
                 isLight ? 'bg-white border-amber-300' : 'bg-[#15161c] border-amber-500/40'
               }`}>
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-amber-500 uppercase tracking-wider block">
                     Official Company Account
                   </span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
-                    isLight
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                      : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                  }`}>
-                    Verified Account
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => verifyLiveCompanyAccount()}
+                      disabled={isVerifyingLiveAccount || isCompanyAccountLoading}
+                      title="Verify latest account"
+                      className={`p-1 rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                        isLight
+                          ? 'bg-slate-50 border-slate-200 text-slate-500 hover:text-amber-600'
+                          : 'bg-[#1c1e26] border-stone-800 text-stone-400 hover:text-amber-400'
+                      }`}
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isVerifyingLiveAccount || isCompanyAccountLoading ? 'animate-spin' : ''}`} />
+                    </button>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
+                      isLight
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                        : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                    }`}>
+                      Verified Account
+                    </span>
+                  </div>
                 </div>
 
                 {/* Account Number */}

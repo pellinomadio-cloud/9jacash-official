@@ -142,7 +142,7 @@ interface AuthContextType {
   deleteNotification: (id: string) => void;
   clearAllNotifications: () => void;
   isCompanyAccountLoading: boolean;
-  refreshCompanyAccount: () => Promise<CompanyAccount | null>;
+  refreshCompanyAccount: (strictServerOnly?: boolean) => Promise<CompanyAccount | null>;
   updateCompanyAccount: (account: CompanyAccount) => Promise<{ ok: boolean; error?: string; quotaExceeded?: boolean }>;
   updateCommunityLinks: (links: Partial<CommunityLinks>) => Promise<boolean>;
   submitDepositRequest: (
@@ -1929,7 +1929,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsBalanceHidden((prev) => !prev);
   };
 
-  const refreshCompanyAccount = useCallback(async (): Promise<CompanyAccount | null> => {
+  const refreshCompanyAccount = useCallback(async (strictServerOnly = false): Promise<CompanyAccount | null> => {
     setIsCompanyAccountLoading(true);
     try {
       const raw = await getCompanyAccountFromFirestore(true);
@@ -1947,9 +1947,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         safeLocalStorageSet('9jacash_company_account_fetched_at', String(Date.now()));
         return DEFAULT_COMPANY_ACCOUNT;
       }
-      return companyAccountRef.current;
+      return strictServerOnly ? null : companyAccountRef.current;
     } catch {
-      return companyAccountRef.current;
+      return strictServerOnly ? null : companyAccountRef.current;
     } finally {
       setIsCompanyAccountLoading(false);
     }
