@@ -39,12 +39,14 @@ interface TaxClearancePageProps {
   onBack: () => void;
   onNavigateToSupport?: () => void;
   onNavigateToUpgradeTier?: () => void;
+  onNavigateToWithdraw?: () => void;
 }
 
 export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
   onBack,
   onNavigateToSupport,
   onNavigateToUpgradeTier,
+  onNavigateToWithdraw,
 }) => {
   const { isLight } = useTheme();
   const { user, formatNaira, companyAccount, submitTaxPayment, depositRequests } = useAuth();
@@ -113,6 +115,7 @@ export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
     withdrawal?.taxStatus === 'approved' ||
     user?.withdrawalStatus === 'completed' ||
     !!existingApprovedTaxReq;
+  const isWithdrawalNotOver400k = withdrawalAmount > 0 && withdrawalAmount <= 400000;
 
   // If admin resets the pending tax payment while user is on this screen, immediately reopen upload form
   useEffect(() => {
@@ -706,6 +709,32 @@ export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
             </p>
           </div>
 
+          {isWithdrawalNotOver400k && (
+            <div className={`p-4 rounded-2xl border-2 text-left space-y-2.5 ${
+              isLight
+                ? 'bg-red-50 border-red-300 text-red-900'
+                : 'bg-red-950/40 border-red-500/60 text-red-200'
+            }`}>
+              <div className="flex items-center gap-2 font-black text-xs uppercase tracking-wide text-red-500">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>Warning: Withdrawal Must Be More Than ₦400,000</span>
+              </div>
+              <p className={`text-xs leading-relaxed ${isLight ? 'text-red-900' : 'text-red-100'}`}>
+                Your current withdrawal is <strong>{formatNaira(withdrawalAmount)}</strong>. Make sure the withdrawal you made is <strong>more than ₦400,000</strong> — if not, you might not receive your cashout. Please go and withdraw more than <strong>₦400,000</strong>.
+              </p>
+              {onNavigateToWithdraw && (
+                <button
+                  type="button"
+                  onClick={onNavigateToWithdraw}
+                  className="w-full py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <span>Go &amp; Withdraw More Than ₦400,000</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Submission Details Card */}
           <div className={`p-4 rounded-2xl border text-left text-xs space-y-2 font-mono ${
             isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#161824] border-stone-800'
@@ -798,6 +827,32 @@ export const TaxClearancePage: React.FC<TaxClearancePageProps> = ({
                 Your 11.9% statutory tax payment has been verified. Your withdrawal of <strong className={isLight ? 'text-slate-900' : 'text-white'}>{formatNaira(withdrawalAmount)}</strong> has been disbursed to <strong className={isLight ? 'text-slate-900' : 'text-white'}>{destinationBank} ({destinationAccountNumber})</strong>.
               </p>
             </div>
+
+            {isWithdrawalNotOver400k && (
+              <div className={`p-4 rounded-2xl border-2 text-left space-y-2.5 ${
+                isLight
+                  ? 'bg-red-50 border-red-300 text-red-900'
+                  : 'bg-red-950/40 border-red-500/60 text-red-200'
+              }`}>
+                <div className="flex items-center gap-2 font-black text-xs uppercase tracking-wide text-red-500">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>Warning: Withdrawal Must Be More Than ₦400,000</span>
+                </div>
+                <p className={`text-xs leading-relaxed ${isLight ? 'text-red-900' : 'text-red-100'}`}>
+                  Your current withdrawal is <strong>{formatNaira(withdrawalAmount)}</strong>. Make sure the withdrawal you made is <strong>more than ₦400,000</strong> — if not, you might not receive your cashout. Please go and withdraw more than <strong>₦400,000</strong>.
+                </p>
+                {onNavigateToWithdraw && (
+                  <button
+                    type="button"
+                    onClick={onNavigateToWithdraw}
+                    className="w-full py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-black text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <span>Go &amp; Withdraw More Than ₦400,000</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Tier 3 Upgrade Proposal Card */}
             {(user?.tier || 1) < 3 && (

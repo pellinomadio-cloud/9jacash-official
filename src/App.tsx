@@ -77,6 +77,7 @@ import {
 import { AdminMessagePopupModal } from './components/Modals/AdminMessagePopupModal.tsx';
 import { CreditAlertModal } from './components/Modals/CreditAlertModal.tsx';
 import { TaxApprovedTier3Modal } from './components/Modals/TaxApprovedTier3Modal.tsx';
+import { LowWithdrawalTaxWarningModal } from './components/Modals/LowWithdrawalTaxWarningModal.tsx';
 import { ProfilePicturePromptModal } from './components/Modals/ProfilePicturePromptModal.tsx';
 import { BannedAccountScreen } from './components/Pages/BannedAccountScreen.tsx';
 import { OfflineScreen } from './components/Common/OfflineScreen.tsx';
@@ -190,6 +191,7 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
   const [activeTab, setActiveTab] = useState<ActiveTab>('home');
   const [autoOpenMoreEdit, setAutoOpenMoreEdit] = useState<boolean>(false);
   const [showTaxApprovedTier3Modal, setShowTaxApprovedTier3Modal] = useState<boolean>(false);
+  const [showLowWithdrawalTaxWarning, setShowLowWithdrawalTaxWarning] = useState<boolean>(false);
   const [tierUpgradeTargetTier, setTierUpgradeTargetTier] = useState<number>(3);
   const [tierUpgradeInitialStep, setTierUpgradeInitialStep] = useState<'plans' | 'payment'>('plans');
   const [supportThreadState, setSupportThreadState] = useState<SupportChatThread | null>(
@@ -349,6 +351,72 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
     user?.lastWithdrawal?.taxApprovedAt,
     user?.lastWithdrawal?.reference,
     depositRequests,
+  ]);
+
+  // Resolve latest withdrawal amount after tax payment for <= ₦400,000 cashout warning
+  const latestPaidTaxReq = (depositRequests || []).find(
+    (r) =>
+      r.userId === user?.id &&
+      r.requestType === 'tax_payment' &&
+      (r.status === 'pending' || r.status === 'approved')
+  );
+  const hasPaidTax = Boolean(
+    user &&
+      (user.lastWithdrawal?.taxStatus === 'pending' ||
+        user.lastWithdrawal?.taxStatus === 'approved' ||
+        user.withdrawalStatus === 'tax_pending' ||
+        user.withdrawalStatus === 'completed' ||
+        latestPaidTaxReq)
+  );
+  const paidTaxWithdrawalAmount = Number(
+    user?.lastWithdrawal?.amount ||
+      latestPaidTaxReq?.withdrawalAmount ||
+      user?.withdrawalAccount?.amount ||
+      0
+  );
+  const lowWithdrawalWarnToken = `${user?.id || ''}_${
+    user?.lastWithdrawal?.reference || latestPaidTaxReq?.reference || 'tx'
+  }_${paidTaxWithdrawalAmount}_${user?.lastWithdrawal?.taxStatus || user?.withdrawalStatus || latestPaidTaxReq?.status || ''}`;
+
+  // Show warning notice on screen if user paid tax on a withdrawal not more than ₦400,000
+  useEffect(() => {
+    if (
+      !user ||
+      user.isBanned ||
+      user.isVMode ||
+      currentScreen === 'withdraw' ||
+      currentScreen === 'admin'
+    ) {
+      setShowLowWithdrawalTaxWarning(false);
+      return;
+    }
+
+    if (hasPaidTax && paidTaxWithdrawalAmount > 0 && paidTaxWithdrawalAmount <= 400000) {
+      const storageKey = `9jacash_low_wd_tax_warn_${lowWithdrawalWarnToken}`;
+      let dismissed = false;
+      try {
+        dismissed = sessionStorage.getItem(storageKey) === '1';
+      } catch {
+        dismissed = false;
+      }
+
+      if (!dismissed) {
+        const timer = setTimeout(() => {
+          setShowLowWithdrawalTaxWarning(true);
+        }, 500);
+        return () => clearTimeout(timer);
+      }
+    } else {
+      setShowLowWithdrawalTaxWarning(false);
+    }
+  }, [
+    user?.id,
+    user?.isBanned,
+    user?.isVMode,
+    currentScreen,
+    hasPaidTax,
+    paidTaxWithdrawalAmount,
+    lowWithdrawalWarnToken,
   ]);
 
   // Female voice advisor for new user Quick Code guidance, pending withdrawal / KYC, and Tax clearance
@@ -748,6 +816,25 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
         reference={user?.lastWithdrawal?.reference}
       />
 
+      {/* Low Withdrawal (<= ₦400,000) After Tax Payment Warning Modal */}
+      <LowWithdrawalTaxWarningModal
+        isOpen={showLowWithdrawalTaxWarning}
+        onClose={() => {
+          try {
+            sessionStorage.setItem(`9jacash_low_wd_tax_warn_${lowWithdrawalWarnToken}`, '1');
+          } catch {}
+          setShowLowWithdrawalTaxWarning(false);
+        }}
+        onGoToWithdraw={() => {
+          try {
+            sessionStorage.setItem(`9jacash_low_wd_tax_warn_${lowWithdrawalWarnToken}`, '1');
+          } catch {}
+          setShowLowWithdrawalTaxWarning(false);
+          navigateTo('withdraw');
+        }}
+        withdrawalAmount={paidTaxWithdrawalAmount}
+      />
+
       {/* Admin Message & Screenshot Popup Modal */}
       <AdminMessagePopupModal />
 
@@ -838,6 +925,7 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
           <TaxClearancePage
             onBack={() => navigateTo('dashboard')}
             onNavigateToSupport={() => navigateTo('live_chat')}
+            onNavigateToWithdraw={() => navigateTo('withdraw')}
             onNavigateToUpgradeTier={() => {
               setTierUpgradeTargetTier(3);
               setTierUpgradeInitialStep('payment');
