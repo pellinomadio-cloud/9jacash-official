@@ -340,6 +340,40 @@ function renderCustomBankSvg(code: string, name: string, uid: string): React.Rea
     );
   }
 
+  // 18b. Momo PSB / MTN MoMo Payment Service Bank (120003)
+  if (normalizedCode === '120003' || lower.includes('momo')) {
+    return (
+      <svg viewBox="0 0 40 40" className="w-full h-full" aria-hidden="true">
+        <rect width="40" height="40" fill="#FFCC00" />
+        <rect x="0" y="30" width="40" height="10" fill="#004F71" />
+        <text
+          x="20"
+          y="22.5"
+          textAnchor="middle"
+          fill="#004F71"
+          fontSize="11"
+          fontWeight="900"
+          fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
+          letterSpacing="-0.4"
+        >
+          MoMo
+        </text>
+        <text
+          x="20"
+          y="37.2"
+          textAnchor="middle"
+          fill="#FFCC00"
+          fontSize="6.5"
+          fontWeight="800"
+          fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
+          letterSpacing="0.6"
+        >
+          PSB
+        </text>
+      </svg>
+    );
+  }
+
   // 18. Nomba / Nombank (090514, 120004)
   if (
     lower.includes('nomba') ||

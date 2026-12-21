@@ -54,6 +54,12 @@
     "popular": true
   },
   {
+    "id": "momo_psb",
+    "code": "120003",
+    "name": "Momo PSB",
+    "popular": true
+  },
+  {
     "id": "1864.0",
     "code": "090405",
     "name": "Moniepoint Microfinance Bank",

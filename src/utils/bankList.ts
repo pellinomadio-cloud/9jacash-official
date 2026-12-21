@@ -62,6 +62,13 @@ export const NIGERIAN_BANKS: BankItem[] = [
     "popular": true
   },
   {
+    "id": "momo_psb",
+    "code": "120003",
+    "name": "Momo PSB",
+    "popular": true,
+    "aliases": ["MoMo", "MoMo PSB", "MTN MoMo", "MTN MoMo PSB", "MoMo Payment Service Bank", "MTN"]
+  },
+  {
     "id": "1864.0",
     "code": "090405",
     "name": "Moniepoint Microfinance Bank",

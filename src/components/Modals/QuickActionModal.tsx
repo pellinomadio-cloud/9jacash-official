@@ -208,6 +208,7 @@ export const QuickActionModal: React.FC<QuickActionModalProps> = ({ type, onClos
                     <option value="Nomba (Nombank)">Nomba (Nombank)</option>
                     <option value="PAGA">PAGA</option>
                     <option value="SMARTCASH">SMARTCASH</option>
+                    <option value="Momo PSB">Momo PSB</option>
                     <option value="Nex-PlayNG MFB">Nex-PlayNG MFB</option>
                   </select>
                 </div>
