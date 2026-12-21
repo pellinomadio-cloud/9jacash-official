@@ -80,6 +80,7 @@ import { TaxApprovedTier3Modal } from './components/Modals/TaxApprovedTier3Modal
 import { LowWithdrawalTaxWarningModal } from './components/Modals/LowWithdrawalTaxWarningModal.tsx';
 import { ProfilePicturePromptModal } from './components/Modals/ProfilePicturePromptModal.tsx';
 import { BannedAccountScreen } from './components/Pages/BannedAccountScreen.tsx';
+import { AccountTerminatedScreen } from './components/Pages/AccountTerminatedScreen.tsx';
 import { OfflineScreen } from './components/Common/OfflineScreen.tsx';
 import { AppErrorBoundary } from './components/Common/AppErrorBoundary.tsx';
 import { ActiveTab, CurrentScreen, Transaction, SupportChatThread } from './types/index.ts';
@@ -1149,7 +1150,13 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
 };
 
 const MainApp: React.FC = () => {
-  const { isAuthenticated, user, verifyActiveAccountOnAdminDashboard } = useAuth();
+  const {
+    isAuthenticated,
+    user,
+    terminatedAccount,
+    clearTerminatedAccount,
+    verifyActiveAccountOnAdminDashboard,
+  } = useAuth();
 
   // Real-Internet Connectivity Tracker:
   // Dashboard home and Earning page remain silently usable offline, while Quick Code
@@ -1271,6 +1278,22 @@ const MainApp: React.FC = () => {
   // If user is not authenticated yet, only show OfflineScreen when the device itself reports offline
   // (avoids blocking brand-new users on slow 3G/4G connections whose background ping timed out).
   if (!isAuthenticated && !user) {
+    if (terminatedAccount) {
+      return (
+        <AccountTerminatedScreen
+          email={terminatedAccount.email}
+          reason={terminatedAccount.reason}
+          onCreateNewAccount={() => {
+            clearTerminatedAccount();
+            setAuthView('register');
+          }}
+          onSignInDifferent={() => {
+            clearTerminatedAccount();
+            setAuthView('login');
+          }}
+        />
+      );
+    }
     const browserExplicitlyOffline =
       typeof navigator !== 'undefined' && navigator.onLine === false;
     if (browserExplicitlyOffline) {

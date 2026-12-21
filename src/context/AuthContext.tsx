@@ -107,6 +107,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   accountRemovedMessage: string | null;
   clearAccountRemovedMessage: () => void;
+  terminatedAccount: { email?: string; reason: string; terminatedAt: string } | null;
+  clearTerminatedAccount: () => void;
   verifyActiveAccountOnAdminDashboard: () => Promise<boolean>;
   isBalanceHidden: boolean;
   toggleBalanceVisibility: () => void;
@@ -1038,83 +1040,144 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const userRef = useRef<User | null>(null);
   userRef.current = user;
 
+  const ACCOUNT_TERMINATED_STORAGE_KEY = '9jacash_account_terminated_info';
   const [accountRemovedMessage, setAccountRemovedMessage] = useState<string | null>(null);
   const clearAccountRemovedMessage = useCallback(() => {
     setAccountRemovedMessage(null);
+  }, []);
+
+  const [terminatedAccount, setTerminatedAccount] = useState<{
+    email?: string;
+    reason: string;
+    terminatedAt: string;
+  } | null>(() => {
+    try {
+      const raw = localStorage.getItem(ACCOUNT_TERMINATED_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.reason === 'string') {
+        return parsed;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  });
+
+  const markAccountTerminated = useCallback((email?: string, reason?: string) => {
+    const info = {
+      email: (email || '').trim().toLowerCase() || undefined,
+      reason:
+        reason ||
+        'This account has been terminated and can no longer be accessed on this device.',
+      terminatedAt: new Date().toISOString(),
+    };
+    setTerminatedAccount(info);
+    safeLocalStorageSet(ACCOUNT_TERMINATED_STORAGE_KEY, JSON.stringify(info));
+  }, []);
+
+  const clearTerminatedAccount = useCallback(() => {
+    setTerminatedAccount(null);
+    setAccountRemovedMessage(null);
+    try {
+      localStorage.removeItem(ACCOUNT_TERMINATED_STORAGE_KEY);
+    } catch {}
   }, []);
 
   /**
    * Completely removes an account from this phone (active session, localStorage, transactions,
    * profile picture, allUsers cache, and device registry) when it does not exist on the Admin Dashboard.
    */
-  const purgeAccountFromPhone = useCallback((userId?: string, email?: string, notice?: string) => {
-    const cleanUid = (userId || '').trim();
-    const cleanEmail = (email || '').trim().toLowerCase();
+  const purgeAccountFromPhone = useCallback(
+    (
+      userId?: string,
+      email?: string,
+      notice?: string,
+      options?: { markTerminated?: boolean; reason?: string }
+    ) => {
+      const cleanUid = (userId || '').trim();
+      const cleanEmail = (email || '').trim().toLowerCase();
 
-    const active = userRef.current;
-    const matchesActive = Boolean(
-      active &&
-        ((cleanUid && (active.id || '').trim() === cleanUid) ||
-          (cleanEmail && (active.email || '').trim().toLowerCase() === cleanEmail) ||
-          (!cleanUid && !cleanEmail))
-    );
+      const active = userRef.current;
+      const matchesActive = Boolean(
+        active &&
+          ((cleanUid && (active.id || '').trim() === cleanUid) ||
+            (cleanEmail && (active.email || '').trim().toLowerCase() === cleanEmail) ||
+            (!cleanUid && !cleanEmail))
+      );
 
-    if (matchesActive) {
-      userRef.current = null;
-      setUser(null);
-      setTransactions([]);
-      setKycPendingWithdrawalState(null);
-      setShowKycNoticeModal(false);
-    }
-
-    purgeLocalNonGmailUserStorage(cleanUid || active?.id, cleanEmail || active?.email);
-
-    // Also explicitly remove matching Gmail user from USERS_STORAGE_KEY and CURRENT_USER_KEY
-    try {
-      const savedCurrent = localStorage.getItem(CURRENT_USER_KEY);
-      if (savedCurrent) {
-        const parsed = JSON.parse(savedCurrent);
-        const pId = (parsed?.id || '').trim();
-        const pEmail = (parsed?.email || '').trim().toLowerCase();
-        if (
-          (cleanUid && pId === cleanUid) ||
-          (cleanEmail && pEmail === cleanEmail) ||
-          matchesActive
-        ) {
-          localStorage.removeItem(CURRENT_USER_KEY);
-        }
+      if (matchesActive) {
+        userRef.current = null;
+        setUser(null);
+        setTransactions([]);
+        setKycPendingWithdrawalState(null);
+        setShowKycNoticeModal(false);
       }
-    } catch {
-      localStorage.removeItem(CURRENT_USER_KEY);
-    }
 
-    setAllUsers((prev) => {
-      const next = prev.filter((u) => {
-        if (!u) return false;
-        const uId = (u.id || '').trim();
-        const uEmail = (u.email || '').trim().toLowerCase();
-        if (cleanUid && uId === cleanUid) return false;
-        if (cleanEmail && uEmail === cleanEmail) return false;
-        return isGmailAddress(u.email);
+      purgeLocalNonGmailUserStorage(cleanUid || active?.id, cleanEmail || active?.email);
+
+      // Also explicitly remove matching Gmail user from USERS_STORAGE_KEY and CURRENT_USER_KEY
+      try {
+        const savedCurrent = localStorage.getItem(CURRENT_USER_KEY);
+        if (savedCurrent) {
+          const parsed = JSON.parse(savedCurrent);
+          const pId = (parsed?.id || '').trim();
+          const pEmail = (parsed?.email || '').trim().toLowerCase();
+          if (
+            (cleanUid && pId === cleanUid) ||
+            (cleanEmail && pEmail === cleanEmail) ||
+            matchesActive
+          ) {
+            localStorage.removeItem(CURRENT_USER_KEY);
+          }
+        }
+      } catch {
+        localStorage.removeItem(CURRENT_USER_KEY);
+      }
+
+      setAllUsers((prev) => {
+        const next = prev.filter((u) => {
+          if (!u) return false;
+          const uId = (u.id || '').trim();
+          const uEmail = (u.email || '').trim().toLowerCase();
+          if (cleanUid && uId === cleanUid) return false;
+          if (cleanEmail && uEmail === cleanEmail) return false;
+          return isGmailAddress(u.email);
+        });
+        safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(next));
+        return next;
       });
-      safeLocalStorageSet(USERS_STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
 
-    if (notice) {
-      setAccountRemovedMessage(notice);
-    }
-  }, []);
+      if (options?.markTerminated) {
+        markAccountTerminated(
+          cleanEmail || active?.email,
+          options.reason ||
+            notice ||
+            'This account has been terminated and can no longer be accessed on this device.'
+        );
+      }
+
+      if (notice) {
+        setAccountRemovedMessage(notice);
+      }
+    },
+    [markAccountTerminated]
+  );
 
   const verifyActiveAccountOnAdminDashboard = useCallback(async (): Promise<boolean> => {
     const active = userRef.current;
     if (!active || (!active.id && !active.email)) return true;
+    if (isWithinRegistrationGrace(active.id)) return true;
 
     if (!isGmailAddress(active.email)) {
       purgeAccountFromPhone(
         active.id,
         active.email,
-        'Only @gmail.com accounts are allowed. Non-Gmail accounts have been removed.'
+        'Only @gmail.com accounts are allowed. Non-Gmail accounts have been removed.',
+        {
+          markTerminated: true,
+          reason: 'Only @gmail.com accounts are allowed. This account has been terminated. Please create a new account with a valid Gmail address.',
+        }
       );
       purgeNonGmailUserFromFirestore(active.id).catch(() => {});
       return false;
@@ -1125,7 +1188,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       purgeAccountFromPhone(
         active.id,
         active.email,
-        'This account is not listed on the Admin Dashboard and has been removed from this device.'
+        'Account Terminated: This account has been terminated.',
+        {
+          markTerminated: true,
+          reason: 'This account has been terminated and can no longer be accessed on this device.',
+        }
       );
       return false;
     }
@@ -1139,7 +1206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     return true;
-  }, [purgeAccountFromPhone]);
+  }, [purgeAccountFromPhone, isWithinRegistrationGrace]);
 
   // Load stored fallback data
   const loadStoredConfig = useCallback(() => {
@@ -1294,11 +1361,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       verifyUserExistsOnServerInFirestore(restoredUser.id, restoredUser.email)
         .then((verifyRes) => {
           if (verifyRes.status === 'not_found') {
-            // Confirmed by server: account email/data does NOT exist on Admin Dashboard -> wipe from phone immediately!
+            // Confirmed by server: account email/data does NOT exist on Admin Dashboard -> terminate on phone immediately!
             purgeAccountFromPhone(
               restoredUser.id,
               restoredUser.email,
-              'This account does not exist on the Admin Dashboard and has been removed from this device.'
+              'Account Terminated: This account has been terminated.',
+              {
+                markTerminated: true,
+                reason: 'This account has been terminated and can no longer be accessed on this device.',
+              }
             );
             return;
           }
@@ -1393,10 +1464,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     };
 
-    // 1. Direct real-time Firestore single-document + email listener
-    const unsubProfile = subscribeToUserProfile(activeUid, activeEmail, (cloudUser) => {
-      applyIncomingProfile(cloudUser);
-    });
+    // 1. Direct real-time Firestore single-document + email listener (also detects instant admin deletion)
+    let deletionCheckInFlight = false;
+    const unsubProfile = subscribeToUserProfile(
+      activeUid,
+      activeEmail,
+      (cloudUser) => {
+        applyIncomingProfile(cloudUser);
+      },
+      () => {
+        if (deletionCheckInFlight) return;
+        if (isWithinRegistrationGrace(activeUid)) return;
+        deletionCheckInFlight = true;
+        verifyUserExistsOnServerInFirestore(activeUid, activeEmail)
+          .then((res) => {
+            if (res.status === 'not_found' && !isWithinRegistrationGrace(activeUid)) {
+              purgeAccountFromPhone(
+                activeUid,
+                activeEmail,
+                'Account Terminated: This account has been terminated.',
+                {
+                  markTerminated: true,
+                  reason: 'This account has been terminated and can no longer be accessed on this device.',
+                }
+              );
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            deletionCheckInFlight = false;
+          });
+      }
+    );
 
     // 2. Instant cross-tab BroadcastChannel listener (sub-10ms sync on same browser/device)
     let bc: BroadcastChannel | null = null;
@@ -1410,6 +1509,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const pEmail = (payload.email || '').trim().toLowerCase();
           const matchesUser = (activeUid && pId === activeUid) || (activeEmail && pEmail === activeEmail);
           if (!matchesUser) return;
+
+          if (payload.type === 'account_deleted') {
+            purgeAccountFromPhone(
+              activeUid,
+              activeEmail,
+              'Account Terminated: This account has been terminated.',
+              {
+                markTerminated: true,
+                reason: 'This account has been terminated and can no longer be accessed on this device.',
+              }
+            );
+            return;
+          }
 
           if (payload.type === 'partner_center_toggle') {
             const current = userRef.current;
@@ -1472,7 +1584,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch {}
       }
     };
-  }, [user?.id, user?.email]);
+  }, [user?.id, user?.email, purgeAccountFromPhone, isWithinRegistrationGrace]);
 
   // 1. Lightweight global settings sync (Company Account, Community Links, Pricing)
   // Uses cached one-shot reads + TTL so regular users consume almost zero daily Firestore reads.
@@ -1586,7 +1698,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const nowMs = Date.now();
       const isOnlineEvent = ev?.type === 'online';
-      if (userRef.current && (isOnlineEvent || nowMs - lastVisibilityVerifyTs > 15 * 60 * 1000)) {
+      if (userRef.current && (isOnlineEvent || nowMs - lastVisibilityVerifyTs > 2 * 60 * 1000)) {
         lastVisibilityVerifyTs = nowMs;
         verifyActiveAccountOnAdminDashboard().catch(() => {});
       }
@@ -4651,7 +4763,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return {
           success: false,
           message: fastSaveOutcome.res.quotaExceeded
-            ? 'Server database is temporarily busy (daily quota reached). Accounts cannot be created until they can be recorded on the Admin Dashboard. Please try again later.'
+            ? 'Server is temporarily busy. Please try again later to create your account.'
             : 'Unable to register your account on the server right now. Please check your internet connection and try again.',
         };
       }
@@ -4676,6 +4788,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // Record account on device
       recordAccountOnDevice(cleanEmail);
       setAccountRemovedMessage(null);
+      clearTerminatedAccount();
 
       const initialTxs: Transaction[] = [];
       const now = new Date();
@@ -4884,11 +4997,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const serverCheck = await verifyUserExistsOnServerInFirestore(undefined, cleanEmail);
 
       if (serverCheck.status === 'not_found') {
-        // Account does NOT exist on Admin Dashboard -> wipe any local trace from this phone immediately
-        purgeAccountFromPhone(undefined, cleanEmail);
+        // Account does NOT exist on Admin Dashboard -> wipe any local trace and show Account Terminated screen
+        purgeAccountFromPhone(
+          undefined,
+          cleanEmail,
+          'Account Terminated: This account has been terminated.',
+          {
+            markTerminated: true,
+            reason: 'This account has been terminated or no longer exists. You will need to create a new account to continue.',
+          }
+        );
         return {
           success: false,
-          message: 'This account does not exist on the Admin Dashboard and cannot exist on this device. Please register a new account.',
+          message: 'Account Terminated: This account has been terminated or no longer exists. Please create a new account.',
         };
       }
 
@@ -4903,6 +5024,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const foundUser = serverCheck.user;
       setAccountRemovedMessage(null);
+      clearTerminatedAccount();
 
       if (!isGmailAddress(foundUser.email)) {
         purgeAccountFromPhone(foundUser.id, foundUser.email);
@@ -6206,6 +6328,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const deleteUserAccount = async (userId: string): Promise<boolean> => {
     try {
+      const targetUser =
+        allUsers.find((u) => u.id === userId) ||
+        (userRef.current?.id === userId ? userRef.current : undefined);
+      const targetEmail = targetUser?.email;
+
       // 1. Delete user permanently from Firestore
       await deleteUserFromFirestore(userId);
 
@@ -6216,14 +6343,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return next;
       });
 
-      // 3. If currently logged in user is this deleted user, purge session immediately
+      // 3. Notify any other open tab on the same browser immediately
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const bc = new BroadcastChannel('9jacash_user_profile_sync');
+          bc.postMessage({ type: 'account_deleted', userId, email: targetEmail });
+          bc.close();
+        }
+      } catch {}
+
+      // 4. If currently logged in user is this deleted user, purge session and mark terminated immediately
       if (userRef.current?.id === userId) {
-        userRef.current = null;
-        setUser(null);
-        localStorage.removeItem(CURRENT_USER_KEY);
-        localStorage.removeItem(`9jacash_kyc_pending_withdrawal_${userId}`);
-        localStorage.removeItem(`${TRANSACTIONS_PREFIX}${userId}`);
-        setTransactions([]);
+        purgeAccountFromPhone(
+          userId,
+          targetEmail,
+          'Account Terminated: This account has been terminated.',
+          {
+            markTerminated: true,
+            reason: 'This account has been terminated and can no longer be accessed on this device.',
+          }
+        );
       }
 
       return true;
@@ -6962,6 +7101,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: !!user,
         accountRemovedMessage,
         clearAccountRemovedMessage,
+        terminatedAccount,
+        clearTerminatedAccount,
         verifyActiveAccountOnAdminDashboard,
         isBalanceHidden,
         toggleBalanceVisibility,

@@ -439,9 +439,9 @@ export async function verifyUserExistsOnServerInFirestore(
   let confirmedServerReachable = false;
 
   try {
-    // 1. Direct single-doc lookup by userId (uses standard getDoc with 4.5s timeout to save reads & prevent iOS hangs)
+    // 1. Direct single-doc lookup by userId against LIVE Firestore server (never stale IndexedDB cache)
     if (cleanUid) {
-      const directSnap = await withTimeout(getDoc(doc(db, USERS_COLLECTION, cleanUid)), 4500);
+      const directSnap = await withTimeout(getDocFromServer(doc(db, USERS_COLLECTION, cleanUid)), 5000);
       confirmedServerReachable = true;
       if (directSnap.exists()) {
         const valid = validateOrPurgeCloudUser(directSnap.data() as User, directSnap.id);
@@ -452,10 +452,10 @@ export async function verifyUserExistsOnServerInFirestore(
       }
     }
 
-    // 2. Fallback query by email (only if direct doc ID didn't exist, bounded to 1 doc)
+    // 2. Fallback query by email against LIVE Firestore server (only if direct doc ID didn't exist, bounded to 1 doc)
     if (cleanEmail) {
       const qEmail = query(collection(db, USERS_COLLECTION), where('email', '==', cleanEmail), limit(1));
-      const snapEmail = await withTimeout(getDocs(qEmail), 4500);
+      const snapEmail = await withTimeout(getDocsFromServer(qEmail), 5000);
       confirmedServerReachable = true;
       if (!snapEmail.empty) {
         const d = snapEmail.docs[0];
@@ -752,7 +752,8 @@ export async function updateUserPartnerCenterInFirestore(
 export function subscribeToUserProfile(
   userId: string,
   email: string | undefined,
-  onUpdate: (cloudUser: User, meta: { fromCache: boolean }) => void
+  onUpdate: (cloudUser: User, meta: { fromCache: boolean }) => void,
+  onDeleted?: () => void
 ): Unsubscribe {
   const cleanUid = (userId || '').trim();
   const cleanEmail = (email || '').trim().toLowerCase();
@@ -763,10 +764,18 @@ export function subscribeToUserProfile(
       const unsubDoc = onSnapshot(
         doc(db, USERS_COLLECTION, cleanUid),
         (snap) => {
-          if (!snap.exists()) return;
+          const fromCache = Boolean(snap.metadata?.fromCache);
+          if (!snap.exists()) {
+            if (!fromCache && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+              onDeleted?.();
+            }
+            return;
+          }
           const valid = validateOrPurgeCloudUser(snap.data() as User, snap.id);
           if (valid) {
-            onUpdate(valid, { fromCache: Boolean(snap.metadata?.fromCache) });
+            onUpdate(valid, { fromCache });
+          } else if (!fromCache && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+            onDeleted?.();
           }
         },
         (error) => {
@@ -784,11 +793,19 @@ export function subscribeToUserProfile(
       const unsubEmail = onSnapshot(
         qEmail,
         (snap) => {
-          if (snap.empty) return;
+          const fromCache = Boolean(snap.metadata?.fromCache);
+          if (snap.empty) {
+            if (!fromCache && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+              onDeleted?.();
+            }
+            return;
+          }
           const chosen = snap.docs[0];
           const valid = validateOrPurgeCloudUser(chosen.data() as User, chosen.id);
           if (valid) {
-            onUpdate(valid, { fromCache: Boolean(snap.metadata?.fromCache) });
+            onUpdate(valid, { fromCache });
+          } else if (!fromCache && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+            onDeleted?.();
           }
         },
         (error) => {
