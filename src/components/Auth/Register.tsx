@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import { TermsModal } from './TermsModal.tsx';
 import { BrandIcon } from '../Common/BrandIcon.tsx';
+import { ChristmasLightsStrand, MiniSantaHat } from '../Common/ChristmasDecor.tsx';
 import {
   extractReferralCodeFromEmail,
   getIncomingReferralCode,
@@ -144,24 +145,36 @@ export const Register: React.FC<RegisterProps> = ({ onSwitchToLogin }) => {
         <div className={`absolute bottom-[-10%] left-[-10%] w-80 h-80 rounded-full blur-3xl ${isLight ? 'bg-amber-300/15' : 'bg-amber-600/10'}`} />
       </div>
 
-      <div className={`relative z-10 w-full max-w-md rounded-3xl p-7 shadow-2xl backdrop-blur-md my-4 border transition-colors ${
+      <div className={`relative z-10 w-full max-w-md rounded-3xl overflow-hidden p-7 shadow-2xl backdrop-blur-md my-4 border transition-colors ${
         isLight
           ? 'bg-white border-slate-200/90 shadow-slate-900/10 text-slate-800'
           : 'bg-[#131418] border-stone-800 text-stone-200'
       }`}>
+        {/* Delicate Festive Lights across top edge */}
+        <ChristmasLightsStrand className="absolute top-0 left-0 right-0" />
+
         {/* Brand Header */}
-        <div className="flex flex-col items-center text-center mb-6">
-          <div className={`w-16 h-16 rounded-2xl border overflow-hidden flex items-center justify-center mb-3 shadow-lg bg-[#090d16] ${
-            isLight
-              ? 'border-amber-400 shadow-amber-500/15'
-              : 'border-amber-500/50 shadow-amber-500/20'
-          }`}>
-            <BrandIcon alt="Nex-PlayNG" className="w-full h-full object-cover" />
+        <div className="flex flex-col items-center text-center mb-6 pt-2">
+          <div className="relative mb-3">
+            <MiniSantaHat className="absolute -top-4 -left-2.5 w-9 h-8 -rotate-12 z-20" />
+            <div className={`w-16 h-16 rounded-2xl border overflow-hidden flex items-center justify-center shadow-lg bg-[#090d16] ${
+              isLight
+                ? 'border-amber-400 shadow-amber-500/15'
+                : 'border-amber-500/50 shadow-amber-500/20'
+            }`}>
+              <BrandIcon alt="Nex-PlayNG" className="w-full h-full object-cover" />
+            </div>
           </div>
           <h1 className={`text-2xl font-extrabold tracking-tight flex items-center gap-1.5 ${isLight ? 'text-slate-900' : 'text-white'}`}>
             Nex-PlayNG
           </h1>
-          <p className={`text-xs mt-1 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>Your goals. Our priority.</p>
+          <p className={`text-xs mt-1 flex items-center justify-center gap-1.5 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
+            <span className={isLight ? 'text-red-600 font-semibold' : 'text-amber-400 font-semibold'}>
+              Merry Christmas
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Your goals. Our priority.</span>
+          </p>
         </div>
 
         <div className="mb-5 text-center">

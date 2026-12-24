@@ -123,10 +123,38 @@ function safeViteClientPlugin(): Plugin {
   };
 }
 
+function devSwRoutePlugin(): Plugin {
+  return {
+    name: 'dev-sw-route',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const cleanPath = (req.url || '').split('?')[0];
+        if (cleanPath === '/sw.js') {
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          res.setHeader('Service-Worker-Allowed', '/');
+          res.end(
+            [
+              'self.addEventListener("install", function() { self.skipWaiting(); });',
+              'self.addEventListener("activate", function(e) { e.waitUntil(self.clients.claim()); });',
+              'try { importScripts("/sw-notifications.js"); } catch (e) {}',
+            ].join('\n')
+          );
+          return;
+        }
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
     plugins: [
       safeViteClientPlugin(),
+      devSwRoutePlugin(),
       bankVerifyProxyPlugin(),
       react(),
       tailwindcss(),

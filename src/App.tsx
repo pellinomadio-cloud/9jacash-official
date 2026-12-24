@@ -7,6 +7,11 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { ThemeProvider, useTheme } from './context/ThemeContext.tsx';
 import { FloatingNairaNotes } from './components/Common/FloatingNairaNotes.tsx';
+import {
+  ChristmasSnowfall,
+  ChristmasLightsStrand,
+  ChristmasFestiveGreeting,
+} from './components/Common/ChristmasDecor.tsx';
 import { Register } from './components/Auth/Register.tsx';
 import { Login } from './components/Auth/Login.tsx';
 import { Header } from './components/Dashboard/Header.tsx';
@@ -193,6 +198,13 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
   const [autoOpenMoreEdit, setAutoOpenMoreEdit] = useState<boolean>(false);
   const [showTaxApprovedTier3Modal, setShowTaxApprovedTier3Modal] = useState<boolean>(false);
   const [showLowWithdrawalTaxWarning, setShowLowWithdrawalTaxWarning] = useState<boolean>(false);
+  const [showFestiveBanner, setShowFestiveBanner] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('9jacash_xmas_banner_dismissed') !== '1';
+    } catch {
+      return true;
+    }
+  });
   const [tierUpgradeTargetTier, setTierUpgradeTargetTier] = useState<number>(3);
   const [tierUpgradeInitialStep, setTierUpgradeInitialStep] = useState<'plans' | 'payment'>('plans');
   const [supportThreadState, setSupportThreadState] = useState<SupportChatThread | null>(
@@ -748,6 +760,9 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
       {/* Plenty of 1,000 Nigerian Naira Notes Floating in the Background */}
       <FloatingNairaNotes />
 
+      {/* Gentle Festive Christmas Snowfall on user views */}
+      {currentScreen !== 'admin' && <ChristmasSnowfall />}
+
       {/* 3-Second Page Transition Loader */}
       <PageTransitionLoader
         isLoading={isPageLoading}
@@ -1017,6 +1032,9 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
         {/* Primary Dashboard View (Tabs) - also serves as safe fallback if screen is unrecognized */}
         {!VALID_DEDICATED_SCREENS.includes(currentScreen) && (
           <>
+            {/* Delicate Festive Christmas Fairy Lights Strand */}
+            <ChristmasLightsStrand className="-mt-2 -mb-3" />
+
             {/* Top Header */}
             <Header
               onOpenSettings={() => navigateTo('settings')}
@@ -1059,6 +1077,19 @@ const DashboardContent: React.FC<DashboardContentProps> = ({
             {/* Tab Switcher Content */}
             {activeTab === 'home' && (
               <main className="space-y-4 flex-1">
+                {/* Seasonal Christmas Greeting Strip */}
+                {showFestiveBanner && (
+                  <ChristmasFestiveGreeting
+                    userName={user?.name}
+                    onDismiss={() => {
+                      setShowFestiveBanner(false);
+                      try {
+                        sessionStorage.setItem('9jacash_xmas_banner_dismissed', '1');
+                      } catch {}
+                    }}
+                  />
+                )}
+
                 {/* 1. Total Balance Card */}
                 <BalanceCard
                   onNavigateToWithdraw={() => navigateTo('withdraw')}
@@ -1303,6 +1334,7 @@ const MainApp: React.FC = () => {
       return (
         <div className="relative min-h-screen">
           <FloatingNairaNotes />
+          <ChristmasSnowfall />
           <Register onSwitchToLogin={() => setAuthView('login')} />
         </div>
       );
@@ -1310,6 +1342,7 @@ const MainApp: React.FC = () => {
     return (
       <div className="relative min-h-screen">
         <FloatingNairaNotes />
+        <ChristmasSnowfall />
         <Login onSwitchToRegister={() => setAuthView('register')} />
       </div>
     );

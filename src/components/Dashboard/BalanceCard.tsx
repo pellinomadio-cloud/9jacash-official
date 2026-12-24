@@ -2,6 +2,7 @@ import React from 'react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import { Eye, EyeOff } from 'lucide-react';
+import { ChristmasHollyCorner } from '../Common/ChristmasDecor.tsx';
 
 interface BalanceCardProps {
   onNavigateToWithdraw?: () => void;
@@ -103,18 +104,20 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
         }
       `}</style>
 
-      {/* Subtle background glow and lighting */}
+      {/* Subtle background glow and festive Christmas corner accent */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div
           className={`absolute -top-10 -right-10 w-60 h-60 rounded-full blur-3xl pointer-events-none ${
-            isLight ? 'bg-sky-200/40' : 'bg-emerald-500/10'
+            isLight ? 'bg-red-200/35' : 'bg-emerald-500/12'
           }`}
         />
         <div
           className={`absolute -bottom-10 left-10 w-60 h-60 rounded-full blur-3xl pointer-events-none ${
-            isLight ? 'bg-emerald-100/40' : 'bg-amber-500/10'
+            isLight ? 'bg-emerald-100/45' : 'bg-red-500/10'
           }`}
         />
+        {/* Tiny decorative holly leaves & berries in top-right corner */}
+        <ChristmasHollyCorner className="absolute top-1.5 right-2 w-10 h-7 opacity-85" />
       </div>
 
       {/* ANIMATED CUTE EYE MASCOT IN THE BACKGROUND:
@@ -150,14 +153,27 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
             {/* Soft Mascot Head silhouette / background body */}
             <ellipse
               cx="65"
-              cy="50"
+              cy="52"
               rx="52"
-              ry="40"
+              ry="39"
               fill={isLight ? '#f1f5f9' : '#14151b'}
               stroke={isLight ? '#cbd5e1' : '#ffffff'}
               strokeWidth="1.8"
               strokeOpacity={isLight ? 1 : 0.35}
             />
+
+            {/* Festive Miniature Santa Hat perched atop the Mascot */}
+            <g transform="translate(46, 0) rotate(8 20 14)">
+              <path
+                d="M4 17 C8 5 19 0 33 4 C36 5 38 8 36 11 C31 9 26 11 25 17 Z"
+                fill="#dc2626"
+                stroke="#991b1b"
+                strokeWidth="0.9"
+                strokeLinejoin="round"
+              />
+              <rect x="2" y="14.5" width="25" height="6.2" rx="3.1" fill="#ffffff" stroke="#e2e8f0" strokeWidth="0.8" />
+              <circle cx="36.5" cy="10" r="3.6" fill="#ffffff" stroke="#e2e8f0" strokeWidth="0.8" />
+            </g>
 
             {/* Kawaii Blushing Cheeks (Pulsing gently) */}
             <ellipse

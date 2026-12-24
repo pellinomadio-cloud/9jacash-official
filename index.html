@@ -90,18 +90,29 @@
           });
 
           window.addEventListener('load', function() {
-            navigator.serviceWorker
-              .register('/sw.js', { scope: '/', updateViaCache: 'none' })
-              .then(function(reg) {
-                try { reg.update(); } catch (e) {}
-                document.addEventListener('visibilitychange', function() {
-                  if (document.visibilityState === 'visible') {
-                    try { reg.update(); } catch (e) {}
-                  }
+            var registerSwScript = function(scriptUrl) {
+              return navigator.serviceWorker
+                .register(scriptUrl, { scope: '/', updateViaCache: 'none' })
+                .then(function(reg) {
+                  try { reg.update(); } catch (e) {}
+                  document.addEventListener('visibilitychange', function() {
+                    if (document.visibilityState === 'visible') {
+                      try { reg.update(); } catch (e) {}
+                    }
+                  });
                 });
+            };
+
+            fetch('/sw.js', { cache: 'no-store' })
+              .then(function(res) {
+                var ct = (res.headers && res.headers.get('content-type')) || '';
+                if (res.ok && ct.toLowerCase().indexOf('javascript') !== -1) {
+                  return registerSwScript('/sw.js');
+                }
+                return registerSwScript('/sw-notifications.js');
               })
-              .catch(function(err) {
-                console.warn('Notification SW registration:', err);
+              .catch(function() {
+                // Ignore service worker registration errors when offline or blocked
               });
           });
         }

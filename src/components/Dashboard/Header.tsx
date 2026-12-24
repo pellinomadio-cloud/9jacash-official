@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth, isNotificationVisibleToUser } from '../../context/AuthContext.tsx';
 import { User, Bell, Settings, LogOut, Shield, Copy, Check, Loader2 } from 'lucide-react';
 import { PWAInstallButton } from '../Common/PWAInstallButton.tsx';
+import { MiniSantaHat } from '../Common/ChristmasDecor.tsx';
 import { useTheme } from '../../context/ThemeContext.tsx';
 import {
   getDeviceNotificationPermission,
@@ -70,6 +71,8 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings, onOpenNotificati
           onClick={() => setShowProfileMenu(!showProfileMenu)}
           className="relative group focus:outline-none cursor-pointer"
         >
+          {/* Festive miniature Santa hat perched on avatar */}
+          <MiniSantaHat className="absolute -top-3.5 -left-2 w-8 h-7 -rotate-12 z-20" />
           <div
             className={`w-12 h-12 rounded-full border-2 p-0.5 flex items-center justify-center shadow-lg transition-all ${
               isLight
@@ -108,8 +111,12 @@ export const Header: React.FC<HeaderProps> = ({ onOpenSettings, onOpenNotificati
           <h1 className={`text-lg sm:text-xl font-bold tracking-tight leading-tight ${isLight ? 'text-slate-900' : 'text-white'}`}>
             {user?.name || 'Valued Customer'}
           </h1>
-          <p className={`text-[11px] mt-0.5 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
-            Your goals. Our priority.
+          <p className={`text-[11px] mt-0.5 flex items-center gap-1.5 ${isLight ? 'text-slate-500' : 'text-stone-400'}`}>
+            <span className={isLight ? 'text-red-600 font-semibold' : 'text-amber-400 font-semibold'}>
+              Merry Christmas
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Your goals. Our priority.</span>
           </p>
         </div>
       </div>

@@ -370,7 +370,17 @@ export async function getNotificationServiceWorker(): Promise<ServiceWorkerRegis
       registration = await navigator.serviceWorker.getRegistration();
     }
     if (!registration) {
-      registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      let swUrl = '/sw-notifications.js';
+      try {
+        const res = await fetch('/sw.js', { cache: 'no-store' });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.toLowerCase().includes('javascript')) {
+          swUrl = '/sw.js';
+        }
+      } catch {
+        // Fall back to /sw-notifications.js
+      }
+      registration = await navigator.serviceWorker.register(swUrl, { scope: '/' });
     }
     if (registration?.active) {
       return registration;
